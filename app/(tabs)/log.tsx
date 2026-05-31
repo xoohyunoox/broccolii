@@ -8,9 +8,9 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import type { MealContext } from '../../lib/types/database';
 import {
@@ -30,6 +30,7 @@ type SubmitState =
   | { status: 'error'; key: FriendlyErrorKey };
 
 export default function LogScreen() {
+  const router = useRouter();
   const [value, setValue] = useState<string>('');
   const [mealContext, setMealContext] = useState<MealContext>('fasting');
   const [loggedAt, setLoggedAt] = useState<Date>(new Date());
@@ -51,7 +52,6 @@ export default function LogScreen() {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError !== null || userData.user === null) {
       setSubmitState({ status: 'error', key: 'session_missing' });
-      Alert.alert('잠시만요', friendlyError('session_missing'));
       return;
     }
 
@@ -66,13 +66,21 @@ export default function LogScreen() {
 
     if (insertError !== null) {
       setSubmitState({ status: 'error', key: 'log_save_failed' });
-      Alert.alert('잠시만요', friendlyError('log_save_failed'));
       return;
     }
 
     setSubmitState({ status: 'success', context: mealContext });
     setValue('');
     setLoggedAt(new Date());
+  };
+
+  const handleGoHome = (): void => {
+    setSubmitState({ status: 'idle' });
+    router.push('/(tabs)');
+  };
+
+  const handleLogAnother = (): void => {
+    setSubmitState({ status: 'idle' });
   };
 
   const nudge =
@@ -152,6 +160,15 @@ export default function LogScreen() {
             </View>
           </View>
 
+          {/* Inline error box — never use native Alert (PRD §5.1) */}
+          {submitState.status === 'error' ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>
+                {friendlyError(submitState.key)}
+              </Text>
+            </View>
+          ) : null}
+
           {/* Submit */}
           <Pressable
             onPress={handleSubmit}
@@ -170,12 +187,36 @@ export default function LogScreen() {
             </Text>
           </Pressable>
 
-          {/* Success + nudge */}
+          {/* Success + nudge + clear next-action buttons */}
           {nudge !== null ? (
             <View style={styles.successCard}>
               <Text style={styles.successHeader}>기록됐어요 🥦</Text>
               <Text style={styles.nudgeTip}>{nudge.tip}</Text>
               <Text style={styles.nudgeReason}>{nudge.reason}</Text>
+
+              <Pressable
+                onPress={handleGoHome}
+                style={({ pressed }) => [
+                  styles.successPrimaryButton,
+                  pressed && styles.successPrimaryButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="내 기록 보러 가기"
+              >
+                <Text style={styles.successPrimaryText}>내 기록 보러 가기</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleLogAnother}
+                style={({ pressed }) => [
+                  styles.successSecondaryButton,
+                  pressed && styles.successSecondaryButtonPressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="하나 더 기록하기"
+              >
+                <Text style={styles.successSecondaryText}>하나 더 기록하기</Text>
+              </Pressable>
             </View>
           ) : null}
         </ScrollView>
@@ -285,6 +326,21 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.textPrimary,
   },
+  errorBox: {
+    backgroundColor: '#FFF7F2',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.warning,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 16,
+  },
+  errorText: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.md,
+    color: colors.textPrimary,
+    lineHeight: 22,
+  },
   submitButton: {
     backgroundColor: colors.primary,
     borderRadius: 16,
@@ -329,5 +385,38 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.textSecondary,
     lineHeight: 22,
+    marginBottom: 16,
+  },
+  successPrimaryButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    minHeight: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  successPrimaryButtonPressed: {
+    backgroundColor: colors.primaryLight,
+  },
+  successPrimaryText: {
+    fontFamily: fonts.bold,
+    fontSize: fontSizes.md,
+    color: colors.surface,
+  },
+  successSecondaryButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+    paddingVertical: 12,
+  },
+  successSecondaryButtonPressed: {
+    opacity: 0.6,
+  },
+  successSecondaryText: {
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.md,
+    color: colors.primary,
+    textDecorationLine: 'underline',
   },
 });

@@ -28,6 +28,87 @@ Append-only. Most recent at the top.
 
 <!-- Decisions go below this line, newest first -->
 
+## 2026-05-31 — PRD v0.8 created from UX audit graduation; CLAUDE.md updated
+
+**Context:** Session 4 UX audit fixed 3 critical UX problems. The relevant patterns warrant promotion to PRD (they reflect product decisions, not just code).
+
+**Decision:** Created `Broccolii_PRD(v0.8).md` (new file; v0.7 preserved). Applied:
+1. §5.1 — Added "No native system alerts" sub-paragraph (errors are inline boxes only)
+2. §5.11 — New design principle "Close the loop after every action"
+3. §6.2 — Added "Post-log success state" subsection codifying the primary "내 기록 보러 가기" + secondary "하나 더 기록하기" pattern
+4. §6.3 — Notes the same success-state pattern applies to uric acid
+5. §6.5 — Added "MVP navigation visibility" note about Family tab deferral
+6. §6.9 — New section "Navigation Structure" codifying 2-tab MVP (홈 / 기록)
+7. §8 — Added Family bottom-nav tab to out-of-scope (v1.3)
+8. §10 — Added two user stories: post-log next-step + cross-cutting error handling
+9. §13 — Roadmap notes Family tab returns at v1.3 alongside 마이헬스웨이 child API
+10. §14 — v0.8 changelog entry
+11. §15 — Removed resolved "Navigation structure" item; added new "Child sub-profile entry point (MVP)" item triggered by the Family-tab deferral; carried over the DOB-input UX question explicitly
+
+**Cross-reference check findings:**
+- No section number conflicts; §6.9 is a new section.
+- §15 update reflects what was resolved (navigation) and what newly surfaced (where child profiles live in nav).
+- §13 v1.3 row now explicitly mentions Family tab return — consistent with §6.5 + §6.9.
+- §6.5 wording preserves that child sub-profiles are still in MVP scope; only the tab visibility changes.
+
+**Alternatives considered:** Could have kept the 3-tab nav and gated Family with a "coming soon" tab content (rejected — dead navigation surface for elderly users; PRD §5.2 violation).
+
+**Reversibility:** v0.7 preserved. Revert by updating CLAUDE.md back to v0.7.
+
+**Files affected:** `Broccolii_PRD(v0.8).md` (created), `CLAUDE.md` (v0.7 → v0.8 reference), `agent_logs/decisions_log.md` (this entry).
+
+## 2026-05-31 — UX audit session: 3 critical fixes implemented
+
+**Context:** Session 4 UX audit identified 10 problems in the actual code against PRD v0.7 design principles. Top 3 selected by impact on the elderly-user core journey (signup → consent → onboarding → log → see history).
+
+**Decision #1: `log.tsx` — remove `Alert.alert`, add inline error box.**
+- The Log screen was the only screen using a native `Alert.alert` modal for errors. Every other screen (phone/verify/consent/onboarding) used a calm inline error box pattern. Replaced both `Alert.alert` calls with the same inline `errorBox` style block. Removed the `Alert` import.
+- Violates PRD v0.7 §5.1 ("never surface raw, English, or clinical error text") which was graduated to PRD on 2026-05-31. This was Session 3 carry-over #8.
+
+**Decision #2: Add success-state navigation buttons inside `log.tsx` success card.**
+- After successful glucose log, user previously saw a nudge card but had no way back to history. The success card now includes a primary "내 기록 보러 가기" button (navigates to Home tab) and a secondary "하나 더 기록하기" link (dismisses success state and resets form). Closes the core user journey loop.
+- Uses `router.push('/(tabs)')` which lands on the index (Home) tab. Refreshes via `useFocusEffect` in `app/(tabs)/index.tsx` are already implemented and will fetch the new log row.
+
+**Decision #3: Hide Family tab from MVP nav, replace placeholder with warm "곧 만나요" screen.**
+- Family tab was a dead placeholder showing only the word "가족" on a bare View. PRD §15 lists "Navigation structure (Home / Log / Family)" as To Be Decided. Live API for children's data is deferred to v1.3 (PRD §13), so a Family tab in MVP exposes a non-functional surface.
+- Set `href: null` on the Tabs.Screen options to hide from the tab bar while keeping the route registered (one-line re-enable later). Replaced family.tsx body with a SafeAreaView + emoji + bold title + warm body explaining the feature is coming.
+- This is also a PRD graduation candidate — propose MVP nav is 2 tabs (홈 / 기록) with Family added at v1.3.
+
+**Rationale:** All 3 fixes are reversible. Tested via `tsc --noEmit` — passes 0 errors.
+
+**Alternatives considered:**
+- (Fix 2) Auto-navigate to Home after a 2-second delay (rejected — feels jumpy, denies user agency; explicit button preserves elderly user's sense of control).
+- (Fix 3) Remove `family.tsx` file entirely (rejected — keeps the option open for v1.3 with `href: null` toggle).
+
+**Reversibility:** All edits are localized. Revert each in <5 minutes if needed.
+
+**Files affected:** `app/(tabs)/log.tsx`, `app/(tabs)/_layout.tsx`, `app/(tabs)/family.tsx`.
+
+## 2026-05-31 — PRD v0.7 created; 5 graduation candidates applied; CLAUDE.md updated
+
+**Context:** User approved all 5 PRD graduation candidates queued in `agent_logs/questions_queue.md` by the orchestrator's session-end decision graduation review. prd-curator was triggered to apply them.
+
+**Decision:** Created `Broccolii_PRD(v0.7).md` (new file; v0.6 unchanged). Applied all 5 changes:
+1. §3 — 14세 self-onboarding floor added under "Managed Profiles: Children"
+2. §5.1 — friendly error copy appended to "Nudge, don't alarm" design principle
+3. §6.1 — "Phone OTP exclusivity" paragraph added; "First-run routing priority" 4-step state machine added
+4. §6.4 — "Consent screen structure" subsection added (3 checkboxes + `consented_at` field)
+5. §14 — v0.7 changelog entry added
+6. §15 — "Consent screen copy in Korean" item updated to note structure is now defined in §6.4
+
+**Cross-reference check findings:**
+- Section numbers unchanged from v0.6; no renumbering needed.
+- §6.1 routing step 3 (profile incomplete → onboarding) is consistent with §3's 14-year floor: the floor is enforced during OTP signup (step 1), not during the name/DOB/sex onboarding screen.
+- §6.4 `consented_at` reference is consistent with `supabase/migrations/0003_consent.sql`.
+- §12 Open Questions: all 4 remain open and valid; none are resolved by these additions.
+- §15 To Be Decided: "Consent screen copy in Korean" updated with a parenthetical clarification that structure is now defined; item itself remains open (copy wording still needs lawyer review).
+
+**Alternatives considered:** Autonomous edits are allowed by policy for graduating user-approved decisions. No queuing needed.
+
+**Reversibility:** v0.6 is preserved. Revert by updating CLAUDE.md reference back to v0.6.
+
+**Files affected:** `Broccolii_PRD(v0.7).md` (created), `CLAUDE.md` (reference updated v0.6 → v0.7), `agent_logs/questions_queue.md` (5 candidates marked answered, moved to archive), `agent_logs/decisions_log.md` (this entry).
+
 ## 2026-05-31 — Auth gate lives in `app/_layout.tsx`, uses `resolveCurrentRoute()` from `lib/auth.ts`
 
 **Context:** App needs to route a user to the right entry point based on (a) is there an auth session, (b) has the user consented to 민감정보, (c) has the user completed the 3-field onboarding. Several callsites need the same logic: app launch, after OTP success, after consent, after onboarding.

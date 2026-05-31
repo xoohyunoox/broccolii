@@ -41,13 +41,15 @@ export default function TabLayout() {
           ),
         }}
       />
+      {/* Family tab hidden from MVP per PRD §15 navigation decision.
+          Children's health data is parent-managed (PRD §6.5) but live API
+          for child data is deferred to v1.3 via 마이헬스웨이. Keeping the
+          route registered (href: null) so a future feature can re-enable
+          it with one line. */}
       <Tabs.Screen
         name="family"
         options={{
-          title: '가족',
-          tabBarIcon: ({ color, size }: TabIconProps) => (
-            <Ionicons name={'people-outline' as IoniconsName} size={size} color={color as string} />
-          ),
+          href: null,
         }}
       />
     </Tabs>

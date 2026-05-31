@@ -26,6 +26,80 @@ Append-only log of work completed in each autonomous session. Most recent at the
 
 <!-- Sessions go below this line, newest first -->
 
+## Session 4 — 2026-05-31 (orchestrator-led; UX audit + build + prd-curator perspectives)
+
+**Goal:** Audit the actual app code for UX problems, fix the 3 most critical, graduate the resulting patterns to PRD v0.8.
+
+### The 10 UX problems identified
+
+| # | Severity | Problem | Affected | PRD principle |
+|---|---|---|---|---|
+| 1 | Critical | `log.tsx` uses native `Alert.alert` for errors — only screen with this anti-pattern | `app/(tabs)/log.tsx` | §5.1 (Nudge not alarm) |
+| 2 | Critical | No clear path back to history after successful glucose log | `app/(tabs)/log.tsx` | §5.2, §5.6 (core journey breaks) |
+| 3 | Critical | Family tab is a dead placeholder visible to all users | `app/(tabs)/_layout.tsx`, `family.tsx` | §5.5, §5.2 |
+| 4 | High | DOB TextInput requires perfect 8-digit typing — hostile to elderly | `app/onboarding/index.tsx` | §5.2 (Elderly-first) |
+| 5 | High | Consent screen is wall of text — fails elderly readability | `app/consent/index.tsx` | §5.2 |
+| 6 | High | Phone screen consent-flow expectation buried in tiny footnote | `app/signup/phone.tsx` | §5.1 |
+| 7 | Medium | Home tab still shows raw English `error.message` on query failure | `app/(tabs)/index.tsx` | §5.1 |
+| 8 | Medium | Segmented selectors (sex / meal context) — selected state too subtle | `onboarding/index.tsx`, `log.tsx` | §5.2 |
+| 9 | Medium | Log form placeholder "0" looks like a typed value | `app/(tabs)/log.tsx` | §5.2 |
+| 10 | Medium | Consent "동의하지 않음" destroys session — no soft escape | `app/consent/index.tsx` | §5.1 |
+
+### Top 3 selected
+
+**#1, #2, #3** — all rated Critical. Selected because they sit on the core user journey (signup → consent → onboarding → log → see history), have highest impact on elderly target users, and are feasible in one session.
+
+### Implementation
+
+| Fix | Files changed | Outcome |
+|---|---|---|
+| #1 — Remove `Alert.alert` from log.tsx | `app/(tabs)/log.tsx` | Both `Alert.alert` calls and the `Alert` import removed. Added an inline `errorBox` block that uses the same `friendlyError(key)` pattern as the other 4 screens (consistent UX across the app). |
+| #2 — Post-log success state with navigation | `app/(tabs)/log.tsx` | Added `handleGoHome()` (router.push '/(tabs)') and `handleLogAnother()` handlers. Success card now ends with primary "내 기록 보러 가기" button + secondary "하나 더 기록하기" link. Closes the journey loop. |
+| #3 — Hide Family tab from MVP, polish placeholder | `app/(tabs)/_layout.tsx`, `app/(tabs)/family.tsx` | Set `href: null` on Family screen to remove from tab bar (one-line re-enable later). Rewrote `family.tsx` with SafeAreaView + 🥦 emoji + "가족 기능은 곧 만나요" title + warm body. Defends against deep-link landings. |
+
+### Type-check
+
+`npm run type-check` — PASS, 0 errors (both before and after PRD writes).
+
+### PRD v0.8 — graduated patterns
+
+Created `Broccolii_PRD(v0.8).md` (v0.7 preserved). Changes:
+- §5.1 — hardened with "No native system alerts" rule
+- §5.11 — new design principle "Close the loop after every action"
+- §6.2 — formalized post-log success-state pattern
+- §6.3 — references same pattern for uric acid
+- §6.5 — Family tab deferral note + child-profile MVP entry-point caveat
+- §6.9 — new section "Navigation Structure" codifying 2-tab MVP nav
+- §8 — Family tab added to out-of-scope (v1.3)
+- §10 — added 2 user stories (post-log next-step + cross-cutting error handling)
+- §13 — roadmap notes Family tab returns at v1.3
+- §14 — v0.8 changelog entry
+- §15 — resolved Navigation structure item; surfaced new "Child sub-profile entry point (MVP)" item; carried over DOB-input UX explicitly
+
+`CLAUDE.md` updated to reference v0.8.
+
+### Files changed
+
+- `app/(tabs)/log.tsx` (Alert → inline errorBox; success-state navigation buttons added)
+- `app/(tabs)/_layout.tsx` (Family tab `href: null`)
+- `app/(tabs)/family.tsx` (rewritten as warm placeholder)
+- `Broccolii_PRD(v0.8).md` (created)
+- `CLAUDE.md` (v0.7 → v0.8 reference)
+- `agent_logs/decisions_log.md` (2 new entries)
+- `agent_logs/progress_log.md` (this entry)
+
+### Carry over to next session
+
+1. **Problems #4–#10 from the audit** — still open. Next session candidates in priority order: #7 (home tab raw error), #4 (DOB UX), #5 (consent text density), #9 (placeholder "0"), #8 (segmented selectors), #10 (consent decline → confirm dialog), #6 (phone screen footnote → step indicator).
+2. **Child sub-profile MVP entry point** — newly opened question in PRD §15 due to Family tab deferral. Needs user decision (Settings menu vs Home card vs section).
+3. **Real-device test of the OTP + log → home flow** — the new "내 기록 보러 가기" button needs end-to-end validation on a real device.
+
+### Questions for user
+
+(No new questions — the PRD changes are reversible code-tied decisions; user can review at leisure.)
+
+---
+
 ## Session 3 — 2026-05-31 (orchestrator-led; build + korean-voice + safety-net + prd-curator perspectives executed)
 
 **Goal:** Make the app usable end-to-end. New user can sign up via phone OTP → agree to 민감정보 consent → complete onboarding (name/DOB/sex) → reach tabs → log a glucose value → see it in history.
