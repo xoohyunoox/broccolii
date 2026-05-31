@@ -14,17 +14,20 @@ export interface Database {
           date_of_birth: string;
           sex: BiologicalSex;
           created_at: string;
+          consented_at: string | null;
         };
         Insert: {
           id: string;
           name: string;
           date_of_birth: string;
           sex: BiologicalSex;
+          consented_at?: string | null;
         };
         Update: {
           name?: string;
           date_of_birth?: string;
           sex?: BiologicalSex;
+          consented_at?: string | null;
         };
         Relationships: [];
       };

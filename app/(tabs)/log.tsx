@@ -19,6 +19,7 @@ import {
   GLUCOSE_NUDGES,
   formatGlucoseTimestamp,
 } from '../../lib/glucose';
+import { friendlyError, type FriendlyErrorKey } from '../../lib/errors';
 import { colors } from '../../theme/colors';
 import { fonts, fontSizes } from '../../theme/typography';
 
@@ -26,7 +27,7 @@ type SubmitState =
   | { status: 'idle' }
   | { status: 'submitting' }
   | { status: 'success'; context: MealContext }
-  | { status: 'error'; message: string };
+  | { status: 'error'; key: FriendlyErrorKey };
 
 export default function LogScreen() {
   const [value, setValue] = useState<string>('');
@@ -49,11 +50,8 @@ export default function LogScreen() {
 
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError !== null || userData.user === null) {
-      setSubmitState({
-        status: 'error',
-        message: '로그인이 필요해요. 다시 시도해주세요.',
-      });
-      Alert.alert('로그인이 필요해요', '다시 시도해주세요.');
+      setSubmitState({ status: 'error', key: 'session_missing' });
+      Alert.alert('잠시만요', friendlyError('session_missing'));
       return;
     }
 
@@ -67,8 +65,8 @@ export default function LogScreen() {
     ).error;
 
     if (insertError !== null) {
-      setSubmitState({ status: 'error', message: insertError.message });
-      Alert.alert('기록하지 못했어요', insertError.message);
+      setSubmitState({ status: 'error', key: 'log_save_failed' });
+      Alert.alert('잠시만요', friendlyError('log_save_failed'));
       return;
     }
 

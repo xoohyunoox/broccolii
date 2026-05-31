@@ -26,6 +26,104 @@ Append-only log of work completed in each autonomous session. Most recent at the
 
 <!-- Sessions go below this line, newest first -->
 
+## Session 3 — 2026-05-31 (orchestrator-led; build + korean-voice + safety-net + prd-curator perspectives executed)
+
+**Goal:** Make the app usable end-to-end. New user can sign up via phone OTP → agree to 민감정보 consent → complete onboarding (name/DOB/sex) → reach tabs → log a glucose value → see it in history.
+
+### Completed
+
+| Task | Outcome | Files |
+|---|---|---|
+| TASK 1 — Auth gate at root | `app/_layout.tsx` rewritten. Uses `resolveCurrentRoute()` + `onAuthStateChange`. 4 routing states (signup / consent / onboarding / tabs) resolved from session + profile. Splash held until first decision is made. | `app/_layout.tsx`, `lib/auth.ts` |
+| TASK 2 — Phone OTP signup | `signup/phone.tsx` (Korean phone input, auto-format, `signInWithOtp` with E.164) + `signup/verify.tsx` (6-digit input, 60s resend cooldown, auto-focus). Auth-state listener handles forward routing on success. | `app/signup/_layout.tsx`, `app/signup/phone.tsx`, `app/signup/verify.tsx` |
+| TASK 3 — 민감정보 동의 screen + migration | `0003_consent.sql` applied via Management API. Screen has 3 separate required checkboxes (개인정보 / 민감정보 / 이용약관) + 전체 동의 quick-toggle + "동의하지 않음" sign-out. `consented_at` persisted. | `supabase/migrations/0003_consent.sql`, `lib/types/database.ts`, `app/consent/_layout.tsx`, `app/consent/index.tsx` |
+| TASK 4 — Onboarding (name/DOB/sex) | 3-field screen with auto-format DOB, strict `ageFromDateOfBirth()` validation, under-14 gate per PIPA §22조의2 + warm "ask your parent" framing. Submits to profile row created by trigger. | `app/onboarding/_layout.tsx`, `app/onboarding/index.tsx`, `lib/auth.ts` |
+| TASK 5 — Polish | `lib/supabase.ts` fail-fast env guard (throws clear error if env vars missing). `lib/errors.ts` Korean friendly error map; refactored `log.tsx` to use it. | `lib/supabase.ts`, `lib/errors.ts`, `app/(tabs)/log.tsx` |
+
+### Safety-net review (TASK 6a)
+
+| # | Concern | Severity | Status |
+|---|---|---|---|
+| 1 | PIPA §22조의2 (under-14 verified parental consent) | HIGH | PASS — `AGE_FLOOR = 14` gate at onboarding |
+| 2 | PIPA §23 (민감정보 separate consent) | HIGH | PASS — 3 distinct required checkboxes, `consented_at` persisted |
+| 3 | Auth gate consent bypass | HIGH | PASS — fail-closed when profile fetch returns null |
+| 4 | Routing path coverage | HIGH | PASS — root layout listens to all auth-state changes |
+| 5 | OTP phone E.164 format | MED | PASS — `toE164Korean()` strict format |
+| 6 | PII in logs / raw error leakage | MED | PASS — friendly map only, no console logging |
+| 7 | Session JWT storage | (prior) | PASS — expo-secure-store unchanged |
+| 8 | "동의하지 않음" flow | LOW | PASS — `auth.signOut()` triggers gate back to signup |
+| 9 | Consent record granularity | LOW | WARN — only one timestamp, not per-checkbox. Acceptable for MVP. |
+| 10 | Lawyer review of consent copy | LOW | WARN — plain-language and structurally compliant; lawyer review required pre-App-Store-launch per legal research file |
+| 11 | Right to erasure | LOW | PASS (prior) — `ON DELETE CASCADE` chain unchanged. Deletion UI not built yet. |
+| 12 | DOB validation rejects edge cases | LOW | PASS — Feb 31, year < 1000, JS auto-normalization all rejected |
+| 13 | Phone not persisted to profiles | LOW | PASS — phone lives in `auth.users` only |
+| 14 | Resend cooldown | LOW | INFO — client-side UX only, Supabase enforces server-side |
+
+**Overall:** PASS for MVP build. 2 WARNs queued for pre-launch (lawyer review, consent granularity audit log).
+
+### prd-curator graduation review (TASK 6b)
+
+Surfaced 5 PRD graduation candidates in `questions_queue.md` (all 🟡 PROVISIONAL):
+1. 14세 미만 self-onboarding gate — PRD §3 should name the floor explicitly
+2. Consent screen 3-checkbox structure — PRD §6.4 should describe it
+3. Auth gate routing priorities — PRD §6.1 should enumerate the 4-state machine
+4. Friendly error copy as a product principle — PRD §5.1 should explicitly include error copy
+5. Phone OTP as sole auth — PRD §6.1 should tighten language
+
+No PRD file edited (orchestrator authorization explicitly forbade this).
+
+### Autonomous decisions (8) — see `decisions_log.md`
+
+1. Auth gate lives in `app/_layout.tsx`, uses `resolveCurrentRoute()` from `lib/auth.ts`
+2. `expo customize` to refresh router types after adding screens
+3. Consent uses 3 separate required checkboxes
+4. Onboarding uses TextInput (no native date picker) for DOB
+5. Under-14 gate via `AGE_FLOOR = 14`
+6. Phone normalized to E.164 via `toE164Korean()` helper
+7. Friendly Korean error map in `lib/errors.ts`
+8. Fail-fast env guard in `lib/supabase.ts`
+
+### Tests
+
+`npm run type-check` (tsc --noEmit) — PASS, 0 errors.
+
+### Files created
+
+- `app/signup/_layout.tsx`
+- `app/signup/phone.tsx`
+- `app/signup/verify.tsx`
+- `app/consent/_layout.tsx`
+- `app/consent/index.tsx`
+- `app/onboarding/_layout.tsx`
+- `app/onboarding/index.tsx`
+- `lib/auth.ts`
+- `lib/errors.ts`
+- `supabase/migrations/0003_consent.sql`
+
+### Files modified
+
+- `app/_layout.tsx` (full rewrite — auth gate)
+- `app/(tabs)/log.tsx` (friendly error map refactor)
+- `lib/supabase.ts` (fail-fast env guard)
+- `lib/types/database.ts` (consented_at field)
+- `.expo/types/router.d.ts` (regenerated by `expo customize`)
+- `agent_logs/decisions_log.md`
+- `agent_logs/questions_queue.md`
+- `agent_logs/progress_log.md`
+
+### Carry over to next session
+
+1. **Real-device test of the OTP flow.** SMS pricing on Supabase is real money — but a single dev OTP send is fine. Test 14-digit Korean phone → OTP arrival → verify → consent → onboarding → tabs → glucose log → see in history.
+2. **Native date picker for DOB.** Current TextInput works but elderly hands will struggle. Swap to `@react-native-community/datetimepicker` in a future session.
+3. **Deletion UI (right to erasure).** Build settings screen with "내 데이터 모두 삭제" → `supabase.auth.admin.deleteUser` (or RLS-safe self-delete via Edge Function). Required before App Store launch.
+4. **Settings screen and population-comparison opt-in toggle.** PRD §6.2 + §5.10. Needs KNHANES JSON shipped first (Feasibility doc Stage 1).
+5. **Korean Voice Agent pass on consent copy.** The current draft is workable but a polish pass before lawyer review would catch any awkward phrasings.
+6. **Lawyer review of consent screen copy.** Required pre-App-Store-launch per legal research file.
+7. **Reset state on screen unmount.** A few screens hold local state across navigations (e.g. consent state after a failed network attempt). Minor UX polish, not critical.
+8. **Replace `Alert` calls with in-screen error boxes.** Currently `log.tsx` still pops native Alerts; the new auth screens use inline error boxes. Unify.
+
+---
+
 ## Session — 2026-05-31 (orchestrator + build-agent + safety-net-agent)
 
 **Goal:** Cleanup AsyncStorage residue, formal safety-net review of Session 1 output, build first real glucose logging screen + history.

@@ -28,6 +28,118 @@ Append-only. Most recent at the top.
 
 <!-- Decisions go below this line, newest first -->
 
+## 2026-05-31 — Auth gate lives in `app/_layout.tsx`, uses `resolveCurrentRoute()` from `lib/auth.ts`
+
+**Context:** App needs to route a user to the right entry point based on (a) is there an auth session, (b) has the user consented to 민감정보, (c) has the user completed the 3-field onboarding. Several callsites need the same logic: app launch, after OTP success, after consent, after onboarding.
+
+**Decision:** Centralized the route resolution in `lib/auth.ts` (`resolveCurrentRoute()` + `resolveRoute()` pure helper). Root layout calls it on mount AND from `supabase.auth.onAuthStateChange`. Each transitional screen (consent, onboarding) also does an explicit `router.replace` on success — defense in depth.
+
+**Routing priorities (fail-closed for consent):**
+1. No session → `/signup/phone`
+2. Session but no `consented_at` → `/consent`
+3. Session + consent but empty `profile.name` → `/onboarding`
+4. All complete → `/(tabs)`
+
+**Rationale:** Single source of truth means no drift between callsites. Treating "profile missing" (RLS race) as "consent required" is fail-closed — worst case the user re-acknowledges consent, never silently bypasses it. Fail-open on consent would be a §23 violation risk.
+
+**Alternatives considered:** (a) Per-screen guards via `useFocusEffect` redirect (rejected — fragmented, every new screen needs to remember the gate); (b) React Context provider for auth state (overkill for 4 screens; Supabase's own listener is already a global subscription).
+
+**Reversibility:** Two-way door. Move logic back into individual screens if needed.
+
+**Files affected:** `app/_layout.tsx`, `lib/auth.ts`.
+
+## 2026-05-31 — Use `expo customize` to refresh `.expo/types/router.d.ts` after adding new routes
+
+**Context:** `experiments.typedRoutes: true` means Expo Router generates a TS file enumerating all valid hrefs. Adding new screens during a build session without running `expo start` leaves the file stale and `tsc` rejects every new path.
+
+**Decision:** Run `npx expo customize tsconfig.json` (no-op for tsconfig but triggers a router types regen as a side effect). Alternative: run `npx expo start` briefly. Documented this as the canonical workaround for future build sessions that add new screens without booting the dev server.
+
+**Reversibility:** N/A — pure tooling step.
+
+**Files affected:** `.expo/types/router.d.ts` (regenerated).
+
+## 2026-05-31 — Consent screen uses 3 separate required checkboxes, all 필수 for MVP
+
+**Context:** PIPA §23 requires *separate* consent for 민감정보 (health information) from general 개인정보 consent. The implementation could collapse them into one button ("I agree to everything") or split them into 3 fully separate checkboxes.
+
+**Decision:** Three required checkboxes — (1) 개인정보 수집·이용, (2) 민감정보(건강정보) 수집·이용, (3) 서비스 이용약관. All three must be checked individually before "동의하고 시작하기" enables. Also provides a 전체 동의 quick-toggle as UX courtesy.
+
+**Rationale:** §23 says consent must be **distinct** from general PI consent. Three checkboxes is the conservative interpretation and matches what major Korean health apps do (나의건강기록 included). One button bundling all three would be defensible but creates a small audit risk if PIPC ever asked for the consent record granularity.
+
+**PRD graduation candidate:** This concrete 3-checkbox pattern should be reflected in PRD §6.4 (currently abstract about "separate consent screen").
+
+**Reversibility:** Easy — change the screen logic to bundle.
+
+**Files affected:** `app/consent/index.tsx`, `supabase/migrations/0003_consent.sql`, `lib/types/database.ts`.
+
+## 2026-05-31 — Onboarding uses TextInput with YYYY-MM-DD format guidance (no date picker library)
+
+**Context:** PRD §6.1 requires DOB entry. A native date picker is the elderly-friendly choice but adds a dependency, picker styling friction (iOS vs Android divergence), and slows the build.
+
+**Decision:** Use `TextInput` with auto-format (8 digits → YYYY-MM-DD), strict `ageFromDateOfBirth()` validation (rejects JS auto-normalized dates like Feb 31), and helper text "예: 1960-01-01". Defer native picker to v1.1.
+
+**Rationale:** Ships today, validates strictly. Elderly users with low typing speed will be slower but not blocked. PRD §5.2 elderly-first UX is satisfied with 64pt input height and explicit example placeholder.
+
+**Trade-off:** A real date picker would be more usable for elderly hands. Logged as a follow-up in Carry-over.
+
+**Alternatives considered:** `@react-native-community/datetimepicker` (cross-platform), `react-native-modal-datetime-picker` (wrapper). Both add ~150KB+ of native code and configuration.
+
+**Reversibility:** Easy — swap the TextInput for a picker, keep `ageFromDateOfBirth` validation.
+
+**Files affected:** `app/onboarding/index.tsx`, `lib/auth.ts`.
+
+## 2026-05-31 — Under-14 gate at onboarding (`AGE_FLOOR = 14`)
+
+**Context:** PRD §3 says under-19 are managed profiles, not direct users. PIPA §22조의2 requires *verified parental consent* for any under-14 personal-information collection. Without an existing parent-account flow at MVP, accepting a self-onboarded under-14 user would be non-compliant.
+
+**Decision:** Onboarding refuses any DOB that computes to age < 14. Friendly Korean message routes them toward "ask your parent" framing without slamming the door.
+
+**Rationale:** 14 is the PIPA boundary (§22조의2). Under-19 is the PRD boundary but enforced via the *parent-managed* sub-profile pattern (PRD §6.5), which doesn't exist yet. The 14 floor is the legally minimum-safe self-onboarding floor.
+
+**PRD graduation candidate:** PRD §3 mentions under-19 children as managed profiles; PRD should explicitly state self-onboarding requires age ≥ 14 (or whatever floor we pick when we revisit).
+
+**Alternatives considered:** Block under-19 (stricter; might reject legitimate 14–18 users who could use the app independently if PRD allowed); no gate (legally untenable).
+
+**Reversibility:** One-line change to `AGE_FLOOR`.
+
+**Files affected:** `app/onboarding/index.tsx`.
+
+## 2026-05-31 — Phone number normalized to E.164 (+82...) via `toE164Korean()` helper
+
+**Context:** Supabase OTP requires E.164. Users enter Korean format (010-1234-5678). UI also benefits from light auto-formatting as the user types.
+
+**Decision:** Two-layer approach: (1) `formatKoreanPhone()` for *display* (010-1234-5678 progressive format as user types), (2) `toE164Korean()` in `lib/auth.ts` for the network call (strips dashes, drops leading 0, prepends +82). Same E.164 string is passed forward via query params to verify.tsx so the second API call uses the canonical form. Never log or display the phone number elsewhere.
+
+**Rationale:** Splitting display vs canonical avoids ambiguity. The helper is unit-test-shaped (pure function in / pure function out) so we can add tests later without touching screens.
+
+**Reversibility:** Trivial — helper functions.
+
+**Files affected:** `app/signup/phone.tsx`, `app/signup/verify.tsx`, `lib/auth.ts`.
+
+## 2026-05-31 — Friendly Korean error map in `lib/errors.ts` (no raw Supabase strings to user)
+
+**Context:** Raw Supabase error messages are in English and clinical-sounding. PRD §5.1 (nudge, don't alarm) and §5.2 (elderly-first warmth) both demand we never surface "OTP token has expired" or "fetch failed" to users.
+
+**Decision:** Create `FRIENDLY_ERROR_MESSAGES` keyed by `FriendlyErrorKey` enum. `classifySupabaseError()` does best-effort mapping from a low-level message to a friendly key. Refactored `app/(tabs)/log.tsx` to use this map instead of `insertError.message`.
+
+**Rationale:** Single source of truth for user-facing error copy. Easier for korean-voice-agent to refine in one place. Defense against accidental leakage of stack traces or internal IDs in production.
+
+**Reversibility:** Trivial.
+
+**Files affected:** `lib/errors.ts`, `app/(tabs)/log.tsx`, `app/signup/phone.tsx`, `app/signup/verify.tsx`, `app/consent/index.tsx`, `app/onboarding/index.tsx`.
+
+## 2026-05-31 — Fail-fast env guard in `lib/supabase.ts`
+
+**Context:** Previously the supabase URL/anon-key were dereferenced with `!` non-null assertions. Missing env vars produced confusing runtime errors when the first network call was attempted.
+
+**Decision:** Explicit `if (… === undefined || .length === 0) throw new Error(...)` at module load. Error message tells the developer exactly which env var is missing and to copy `.env.example` to `.env`.
+
+**Rationale:** Failing at module load surfaces the issue before any user-facing screen mounts. Cheaper than debugging a downstream symptom.
+
+**Reversibility:** Trivial.
+
+**Files affected:** `lib/supabase.ts`.
+
 ## 2026-05-31 — Database type shape must include Relationships/Views/Functions/CompositeTypes to satisfy postgrest-js GenericSchema
 
 **Context:** TypeScript type-check failed on `supabase.from('glucose_logs').insert({...})` with `'user_id' does not exist in type 'never[]'`. Root cause: our `Database` interface was missing fields required by `@supabase/postgrest-js`'s `GenericSchema` / `GenericTable` constraints.

@@ -38,33 +38,107 @@ Questions that need your input. The orchestrator queued these because they are *
 
 ## Open
 
-### Final wording of 4 glucose nudges (Level 0–1, one per meal context)
+### 🟡 PRD graduation candidate — 14세 미만 self-onboarding gate
+
+**Status:** 🟡 PROVISIONAL (build-agent shipped the gate; PRD does not yet name the floor)
+
+**Question:** Should PRD §3 explicitly state that self-onboarding requires DOB age ≥ 14, with under-14 users handled only via a parent-managed sub-profile (PRD §6.5)? Implementation is live in `app/onboarding/index.tsx` with `AGE_FLOOR = 14`.
+
+**Why it matters:** PIPA §22조의2 boundary. PRD §3 currently says "under 19 are managed profiles" — silent on the legal-floor distinction between 14 and 19. If the floor moves (e.g. user wants under-19 self-onboarding when legal framework arrives), code changes; if PRD's "managed profile" framing changes, even more changes follow.
+
+**Suggested PRD wording:** Add to PRD §3 under "Managed Profiles":
+> Self-onboarding requires the user to be at least 14 years old (per 개인정보보호법 §22조의2). Users under 14 cannot create their own account; their health records are managed by a parent or guardian via the sub-profile feature.
+
+**Provisional assumption:** Floor is 14.
+
+**Logged:** 2026-05-31 by orchestrator (prd-curator graduation review).
+
+### 🟡 PRD graduation candidate — Consent screen has 3 separate required checkboxes
 
 **Status:** 🟡 PROVISIONAL
 
-**Question:** PRD §15 "To Be Decided" lists nudge wording as user-decision. The orchestrator drafted 4 working nudges in `lib/glucose.ts` (`GLUCOSE_NUDGES`) — one each for 공복 / 식전 / 식후 1시간 / 식후 2시간. Should korean-voice-agent draft alternatives for you to choose from, or are these acceptable as v0?
+**Question:** PRD §6.4 mentions "A separate, explicit consent screen for health data is legally required — distinct from the standard privacy policy." Implementation crystallizes this into 3 specific checkboxes: 개인정보, 민감정보(건강정보), 서비스 이용약관. Should the PRD say so?
 
-**Why it matters:** These are the first words the user sees after every glucose log — sets tone for the whole app. PRD voice (§5.1 nudge-don't-alarm; §5.3 Level 0–1 default) is explicit, so this is a "tone refinement" question, not a strategic redirect.
+**Why it matters:** The 3-checkbox pattern is now a load-bearing UX commitment — any future feature requiring new consent will inherit this shape (e.g. adding a 4th checkbox for marketing). PRD should anchor it.
 
-**Provisional assumption:** Ship the orchestrator's working draft into builds; queue korean-voice-agent for refinement before MVP launch.
+**Suggested PRD wording:** Add to PRD §6.4:
+> **Consent screen structure:** Three required checkboxes shown together before any health-data write:
+> 1. 개인정보 수집·이용 동의 (필수)
+> 2. 민감정보(건강정보) 수집·이용 동의 (필수, §23)
+> 3. 서비스 이용약관 동의 (필수)
+>
+> All three must be individually checked. A `consented_at` timestamp is persisted to the user's profile; no health features are accessible until it is non-null.
 
-**Currently blocking:** Nothing — easy file swap once finalized.
+**Provisional assumption:** This pattern stays; copy refinements only.
 
-**Logged:** 2026-05-31 by orchestrator.
+**Logged:** 2026-05-31 by orchestrator (prd-curator graduation review).
 
-### Onboarding-as-blocking-step pattern (forced first-run gate)
+### 🟡 PRD graduation candidate — Auth gate routing priorities
 
 **Status:** 🟡 PROVISIONAL
 
-**Question:** The new `0002_profile_trigger.sql` auto-creates a profiles row with placeholder values (empty name, DOB 1990-01-01, sex 'male') the moment a user signs up via OTP. To avoid showing those defaults anywhere, onboarding must be a forced blocking step before tabs are reachable. Confirm this pattern?
+**Question:** The app's forced first-run journey is now: signup → consent → onboarding → tabs, with consent fail-closed if profile state can't be read. Should PRD §6.1 explicitly enumerate these 4 states + transitions?
 
-**Why it matters:** Affects routing architecture — onboarding lives at the root stack above `(tabs)`, not as a tab. Two-way door but cleaner to commit now.
+**Why it matters:** Any future feature that adds a forced gate (e.g. lawyer-mandated re-consent on terms update, age re-verification on adult content) inherits this state machine. PRD should anchor the priority order.
 
-**Provisional assumption:** Next session, build-agent will scaffold onboarding as a separate stack screen that the root layout gates on (profile.name === '' || profile.date_of_birth === '1990-01-01').
+**Suggested PRD wording:** Add to PRD §6.1:
+> **First-run routing priority** (fail-closed for consent):
+> 1. Unauthenticated → phone OTP signup
+> 2. Authenticated, no `consented_at` → 민감정보 동의 screen
+> 3. Authenticated + consented, profile incomplete → onboarding (name, DOB, sex)
+> 4. All complete → tabs
+>
+> Each gate is forced; the user cannot reach a later step without completing earlier ones. The auth state listener re-evaluates this on every state change.
 
-**Currently blocking:** Auth/onboarding work in the next session.
+**Provisional assumption:** Priority order as listed above.
 
-**Logged:** 2026-05-31 by orchestrator.
+**Logged:** 2026-05-31 by orchestrator (prd-curator graduation review).
+
+### 🟡 PRD graduation candidate — Friendly error copy as a product principle
+
+**Status:** 🟡 PROVISIONAL
+
+**Question:** PRD §5.1 ("nudge, don't alarm") implies but does not state: never show raw English / clinical error messages to users. The build now enforces this via `lib/errors.ts`. Should PRD §5.1 explicitly call out user-facing error copy as part of the principle?
+
+**Why it matters:** Every new screen or background job will eventually surface an error. If the principle is not explicit, future contributors will paste `error.message` into Alerts and undo the discipline.
+
+**Suggested PRD wording:** Append to PRD §5.1 "Nudge, don't alarm":
+> Error messages follow the same principle: never surface raw, English, or clinical text. Every error a user might see goes through a Korean friendly-copy map ("잠시 후 다시 시도해주세요" not "Network request failed").
+
+**Provisional assumption:** Principle holds.
+
+**Logged:** 2026-05-31 by orchestrator (prd-curator graduation review).
+
+### 🟡 PRD graduation candidate — Phone OTP only; no fallback auth
+
+**Status:** 🟢 OPEN (not pressing, but worth documenting)
+
+**Question:** PRD §6.1 says "Phone number login | OTP via SMS." Implementation went further: no email fallback, no recovery via email, no social. Should PRD make the *exclusivity* explicit so we don't drift later?
+
+**Why it matters:** Phone-only is a security and elderly-UX choice ("simpler is safer"). If a future PM proposes "add Apple/Google login," it should be a debated PRD change, not a quiet drop-in.
+
+**Suggested PRD wording:** Tighten PRD §6.1:
+> **Phone OTP is the sole authentication method for MVP.** No email, password, or social login. Account recovery is via re-verification of the same phone number. This intentional simplicity matches the elderly-first UX and reduces credential surface area.
+
+**Logged:** 2026-05-31 by orchestrator (prd-curator graduation review).
+
+---
+
+### ✅ ANSWERED — Final wording of 4 glucose nudges (Level 0–1, one per meal context)
+
+**Status:** ✅ ANSWERED (Session 3 brief: "Glucose nudges: ACCEPTED as v0. Do not refine.")
+
+**Resolution:** The 4 working nudges in `lib/glucose.ts` are accepted as v0. korean-voice-agent will not iterate on these.
+
+**Logged:** 2026-05-31 by orchestrator. Resolved 2026-05-31.
+
+### ✅ ANSWERED — Onboarding-as-blocking-step pattern (forced first-run gate)
+
+**Status:** ✅ ANSWERED (Session 3 brief: "Onboarding pattern: CONFIRMED — forced first-run blocking step before tabs.")
+
+**Resolution:** Implemented as a forced first-run blocking step at the root stack level. `app/_layout.tsx` gates routing via `resolveCurrentRoute()` in `lib/auth.ts`. Onboarding lives outside `(tabs)` group; profile completion (`name.trim().length > 0`) is the unblock signal.
+
+**Logged:** 2026-05-31 by orchestrator. Resolved 2026-05-31.
 
 ### ✅ ANSWERED — Pretendard font file source & license confirmation
 
