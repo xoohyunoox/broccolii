@@ -69,25 +69,58 @@ button.sel{color:var(--teal);background:#deefe2;border-color:var(--teal)}
 #tools .gear{border-radius:50%;width:40px;min-height:40px;padding:0}
 #purpose,#reward{position:absolute;left:50%;translate:-50% -50%;text-align:center;font-weight:900;pointer-events:none}
 #purpose{top:13%;left:var(--safe);translate:0 -50%;width:max-content;white-space:nowrap;font-size:min(2.25vw,4.2vh,26px);border-radius:1.2em;padding:.45em .95em;border:2px solid white;animation:arrive .28s ease-out}
-#reward{top:32%;color:#fff9d6;background:#66351b;border-radius:.68em;padding:.12em .26em .26em;font-size:min(6vw,8.5vh);animation:arrive .42s ease-out}
+#reward{top:24%;color:#fff9d6;background:#66351b;border-radius:.68em;padding:.12em .26em .26em;font-size:min(4.4vw,6vh);animation:arrive .42s ease-out}
 #tools{margin-left:auto;position:relative}
 #purrTip{position:absolute;top:calc(100% + 10px);left:0;white-space:nowrap;border-radius:1em;padding:.54em .85em;font-size:.9em}
 #purrTip:before{content:'';position:absolute;bottom:100%;left:1.2em;border:8px solid transparent;border-bottom-color:var(--cream)}
 #sniffResult{position:absolute;top:17%;left:50%;transform:translateX(-50%);background:#153f3d;color:#fffbed;padding:.65em 1em;border-radius:2em;white-space:nowrap}
-#celebration{position:absolute;inset:0;width:100%;height:100%;background:transparent;border-radius:0;align-items:flex-end;padding-bottom:var(--b)}
-#celebration span{border-radius:2em;background:#153f3d;color:#fffbed;padding:.7em 1.3em}
-main:has(#celebration:not([hidden])) #toast{display:none}
+#celebration{position:absolute;inset:0;width:100%;height:100%;background:#103f401c;border-radius:0;align-items:flex-end;padding:0 0 max(var(--b),5vh)}
+#milestoneText{display:grid;justify-items:center;gap:.45em;line-height:1.3;padding:.85em 1.5em;border:1px solid #fff9;border-radius:1.45em;background:#123f3bea;color:#fffbed;box-shadow:0 6px 24px #122c363b;font-size:clamp(12px,3.8vh,20px);white-space:nowrap}
+#milestoneText strong{display:flex;align-items:center;gap:.42em;color:#ffe396;font-size:1.32em}
+#milestoneText small{background:#fffbed;color:#14584c;padding:.38em .95em;border-radius:2em;font-size:.89em}
+main:has(#celebration:not([hidden])) :is(#toast,#record){display:none}
 #celebration:active{transform:none}
+#record{position:absolute;top:35%;left:50%;translate:-50% -50%;padding:.45em 1.1em;border-radius:2em;color:#fffbed;background:#145c53f5;white-space:nowrap;font-weight:800;font-size:clamp(11px,1.95vw,17px);box-shadow:0 3px 14px #16362a30}
+#talk:not([hidden])~#record{left:26%;top:22%;font-size:min(1.68vw,16px)}
+:is(#dialog,#end,#hidePhoto):not([hidden])~#record{display:none}
 #milestones{display:grid;grid-template-columns:repeat(2,1fr);gap:.38em;font-size:.85em}
 #milestones span{padding:.42em .2em;border-radius:1em;background:#eee9da}
+#milestones small{display:block;margin-top:.15em;font-weight:600;word-break:keep-all}
 #milestones .earned{background:#116656;color:white}
 #memory .known{box-shadow:inset 0 0 0 2px #116656}
 #toast{max-width:min(40vw,calc(100vw - 2 * (var(--safe) + 4vw + clamp(76px,21vh,110px) + clamp(60px,16vh,84px) + max(12px,1.6vw))));padding:.56em .85em;font-size:.94em}
 @media(max-aspect-ratio:3/2){#toast{max-width:45vw;bottom:41%}}
-#reward small{display:block;white-space:nowrap;font-size:.36em;background:#145c53f5;text-shadow:none;border-radius:2em;padding:.42em 1em}
+#jump,#act{--ring:#ffc24b;overflow:visible}
+#act.accent{--ring:#ff956d}
+.controlLabel{position:relative;display:grid;place-items:center;width:100%;white-space:nowrap;pointer-events:none}
+.controlLabel>*{grid-area:1/1}
+#jump[data-gate="1"] .controlLabel{font-size:clamp(10px,2.65vh,13px);letter-spacing:-.065em}
+#jump[data-gate="1"] svg{font-size:.85em}
+#jump[data-gate="1"] .controlLabel span{white-space:pre-line}
+.controlLabel .old{position:absolute;white-space:nowrap;animation:labelOut .42s ease both}
+.controlLabel .new{animation:labelIn .46s ease both}
+@keyframes labelOut{to{transform:translateY(-.7em);opacity:0}}
+@keyframes labelIn{from{transform:translateY(.7em);opacity:0}}
+@keyframes nudge{0%,100%{scale:1}45%{scale:1.12}}
+@keyframes ripple{0%{transform:scale(.99);opacity:.62}100%{transform:scale(1.36);opacity:0}}
+#hud button[data-cue="1"]{animation:nudge .52s ease-in-out}
+#hud button[data-cue="1"]::before,#hud button[data-cue="1"]::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:2px solid var(--ring);pointer-events:none;animation:ripple .4s ease-out both}
+#hud button[data-cue="1"]::after{animation-delay:.15s}
+.bubble{position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 0;pointer-events:none;white-space:nowrap;background:#164e49;color:#fffbed;box-shadow:0 2px 7px #15373536;border-radius:1em;padding:.48em .82em;font-size:clamp(11px,3.1vh,15px);line-height:1.2;font-weight:800}
+.bubble::after{content:"";position:absolute;top:100%;left:50%;translate:-50% 0;border:5px solid transparent;border-top-color:#164e49}
+.cueName{animation:cueName 1.2s ease both}
+@keyframes cueName{0%,100%{opacity:0}12%,85%{opacity:1}}
+#hud:has(#context:not([hidden]),#senseTip:not([hidden])) #act .bubble{bottom:calc(100% + 12px + max(54px,14vh))}
+#gateTip{left:auto;right:-10px;translate:none}
+#gateTip::after{left:auto;right:23px}
+#jump:has(#gateTip:not([hidden])) .cueName{display:none}
+@media(prefers-reduced-motion:reduce){
+ #hud button[data-cue="1"],#act.sniff,.controlLabel .new{animation:none}
+ #hud button[data-cue="1"]::before,#hud button[data-cue="1"]::after,.controlLabel .old{display:none}
+}
 @keyframes arrive{from{transform:translateY(12px) scale(.8);opacity:0}70%{transform:scale(1.06)}}
 @keyframes sniff{50%{box-shadow:0 4px 0 #792911,0 0 0 6px #ffefaa97,0 0 24px 8px #ffc351}}
-#act.sniff{animation:sniff 2.3s infinite}
+@media(prefers-reduced-motion:no-preference){#act.sniff{animation:sniff 2.3s infinite}}
 @media(max-width:650px){#mission{max-width:51vw}#quest{gap:.4em}#progressLine{font-size:.81em}#senseTip{font-size:11px}}
 #dialog,#rhythm,#load,#portrait{position:absolute;inset:0;background:#153a3a59;display:grid;place-items:center}
 #dialog .sheet{position:relative;width:min(32em,75vw);max-height:94vh;overflow:auto;touch-action:pan-y}
@@ -257,8 +290,19 @@ html,body,#scene,#fx,main,#portrait,#load{height:100dvh}
 #deleteTip,.localNote{text-align:center}
 #catName{width:100%;border:1px solid #c4cbb7;border-radius:.7em;padding:.36em .65em;font:inherit;font-size:16px;color:var(--ink);user-select:text;-webkit-user-select:text;pointer-events:auto}
 .colors{display:flex;align-items:center;gap:.72em}
-.colors b{flex:none;font-size:.9em}
-#swatches,#eyes{display:grid;gap:.22em;flex:1;grid-template-columns:repeat(6,1fr)}
+.colors b{flex:none;font-size:.9em;width:4.3em;word-break:keep-all}
+.colors small{display:block;font-size:.87em;color:var(--teal);line-height:1.25}
+#editor .colors{gap:.42em}
+#editor .colors button{min-width:0}
+#editor #coats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.24em;flex:1}
+#editor #coats button{font-size:.86em;height:clamp(29px,8.5vh,44px);gap:.2em}
+#editor #coats svg{width:1.8em;height:1.7em}
+#editor #odd{padding:0 .48em;font-size:.84em;flex:none;background:linear-gradient(110deg,#cdeaff 0 48%,#ffedb4 52%)}
+#oddRows{display:grid;gap:.4em}
+#eyeGroup{display:grid;gap:.4em}
+#editor .colors button:focus-visible{outline:3px dashed var(--ink);outline-offset:1px}
+@media(max-width:680px){#editor #coats svg{display:none}#editor .colors b{width:3.6em}}
+.colors .tones{display:grid;gap:.22em;flex:1;grid-template-columns:repeat(6,1fr)}
 .colors button{min-height:0;height:clamp(24px,7.7vh,40px);padding:0;border-radius:.64em;border:1px solid #25474426}
 .colors .sel{box-shadow:inset 0 0 0 2px white;outline:2px solid var(--teal)}
 #title .choices svg{height:2em;width:2.4em}
@@ -306,15 +350,21 @@ html,body,#scene,#fx,main,#portrait,#load{height:100dvh}
 </div>
 <div id="editor" hidden>
 <input id="catName" aria-label="고양이 이름" maxlength="8" autocomplete="off">
-<div class="choices" id="coats"></div>
 <div class="line seg" id="size"></div>
-<div class="colors"><b>털 색</b><div id="swatches"></div></div>
-<div class="colors"><b>눈 색</b><div id="eyes"></div></div>
+<div id="furGroup" class="colors"><b>털 색<small id="furLabel"></small></b><div class="tones" id="swatches"></div></div>
+<div id="patternGroup" class="colors"><b>무늬</b><div class="choices" id="coats"></div></div>
+<div id="eyeGroup">
+<div class="colors"><b>눈 색<small id="eyeLabel"></small></b><div class="tones" id="eyes"></div><button id="odd">오드아이</button></div>
+<div id="oddRows" hidden>
+<div class="colors"><b>왼쪽 눈<small id="leftLabel"></small></b><div class="tones" id="leftEye"></div></div>
+<div class="colors"><b>오른쪽 눈<small id="rightLabel"></small></b><div class="tones" id="rightEye"></div></div>
+</div>
+</div>
 <div class="line"><button id="cancelCat" class="soft">뒤로</button><button class="primary" id="start">산책 시작</button></div>
 </div>
 <small class="localNote">이 기기 브라우저 안에만 저장돼요(링크·설치 앱마다 따로)</small>
 </section>
-<small id="titleCredit">비공식 프로젝트 · Map data © OpenStreetMap contributors · 빌드 v0.15.2 (2026-12-20)</small>
+<small id="titleCredit">비공식 프로젝트 · Map data © OpenStreetMap contributors · 빌드 v0.15.3 (2026-12-20)</small>
 <div id="hud" hidden>
 <div id="holdGuide" hidden role="status"><svg viewBox="0 0 52 48" aria-hidden="true"><circle cx="20" cy="16" r="13" pathLength="100"/><path d="M16 28V15a4 4 0 0 1 8 0v9q3-4 7 0q4-3 7 1q8-1 7 8l-4 12H23L10 32q-2-7 6-4Z"/></svg>바닥을 길게 눌러 보세요</div>
 <button id="context" hidden></button><div id="chip" hidden role="status"></div>
@@ -324,7 +374,7 @@ html,body,#scene,#fx,main,#portrait,#load{height:100dvh}
 <div id="progressLine" aria-live="polite">발견 <span id="total">0/20</span><span id="nextClue"></span></div>
 </div>
 <div id="purpose" class="float" hidden>잠실 곳곳에 숨은 발견 20곳을 찾아 도감을 채워요<br><small style="font-weight:800;color:#a2381d">5곳 벚꽃비 · 10곳 반딧불 · 15곳 응원 · 20곳 불꽃놀이</small><br><small style="font-weight:700;opacity:.75">미션 없이도 자유롭게 · 탭하면 닫혀요</small></div>
-<div id="reward" role="status" hidden>발견! +1<small id="record"></small></div>
+<div id="reward" role="status" hidden>발견! +1</div>
 <nav class="tools" id="tools"><span class="float" id="purrTip" role="status" hidden>길게 누르면 골골송</span></nav>
 <div id="sniffResult" role="status" hidden>근처에 숨은 것이 반짝여요</div>
 <div id="stick" hidden><div id="knob"></div></div>
@@ -342,6 +392,7 @@ html,body,#scene,#fx,main,#portrait,#load{height:100dvh}
 <button class="float" id="hidePhoto" hidden aria-label="사진 도구 보기"></button>
 <div id="dialog" hidden><section class="sheet" id="paper"></section></div>
 <div id="toast" role="status" hidden></div>
+<div id="record" role="status" hidden></div>
 <button id="celebration" hidden><span id="milestoneText"></span></button>
 </main>
 <div id="savingPhoto" hidden>사진을 정리하고 있어요</div>
@@ -379,7 +430,7 @@ gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
 attribute vec3 p,c;
 attribute float kind;
 attribute vec4 plant;
-uniform vec3 eye,right,up,front,tint0,tint1,tint2,tint3;
+uniform vec3 eye,right,up,front,tint0,tint1,tint2,tint3,tint4;
 uniform vec4 proj;
 uniform float nearZ,mirror;
 uniform vec2 railMotion;
@@ -404,7 +455,7 @@ void main(){
  gl_Position=vec4(dot(right,v)*proj.x+proj.z*z,dot(up,v)*proj.y+proj.w*z,z*(1.+2.*nearZ/2600.)-2.*nearZ,z);
  depth=z;col=c*(plant.z>0.?plant.w:1.);k=kind;
  if(kind<=-81.){
-  col*=kind==-81.?tint0:kind==-82.?tint1:kind==-83.?tint2:tint3;
+  col*=kind==-81.?tint0:kind==-82.?tint1:kind==-83.?tint2:kind==-84.?tint3:tint4;
   k=0.;
  }
 }`));
@@ -703,7 +754,7 @@ gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error
 gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
 const plant=gl.getAttribLocation(prog,'plant');
 const U={},att=['p','c','kind'].map(n=>gl.getAttribLocation(prog,n));
-for(let n of ['tint0','tint1','tint2','tint3','stairCut','lamps','subject','railMotion','eye','right','up','front','proj','nearZ','indoor','reflectReady','night','dusk','time','haze','mirror','viewport','reflection'])U[n]=gl.getUniformLocation(prog,n);
+for(let n of ['tint0','tint1','tint2','tint3','tint4','stairCut','lamps','subject','railMotion','eye','right','up','front','proj','nearZ','indoor','reflectReady','night','dusk','time','haze','mirror','viewport','reflection'])U[n]=gl.getUniformLocation(prog,n);
 function upload(data,buf=gl.createBuffer(),dynamic=false){
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return {buf,count:data.length/7}
 }
@@ -1333,27 +1384,42 @@ for(let i=0;i<5;i++){
  local()
 }
 const props=seal();
-const coats=[
- ['치즈','f5ae60','c77441','fff2dc'],
- ['고등어','a0abb3','5c6874','f7f3e8'],
- ['삼색','fff0d7','443d41','fff9ed'],
- ['턱시도','394049','272935','fff8e9']
+// v0.15.2의 네 가지 모양은 저장된 고양이와 마을 친구에게 그대로 사용한다.
+const classicCoats=[
+ ['f5ae60','c77441','fff2dc'],['a0abb3','5c6874','f7f3e8'],
+ ['fff0d7','443d41','fff9ed'],['394049','272935','fff8e9']
 ];
-const palette=['f5ae60','fff0d7','a0abb3','394049','855b47','fffdf7','c3ccd0','a599ac','d2ab85','af6043','ffe19a','656570'];
-const furNames=['치즈 주황','크림','회색','검정','갈색','흰색','은회색','연보라 회색','연갈색','붉은 갈색','연노랑','진회색'];
-const eyeColors=['eab752','70b989','80bfe9','965831'];
-function pigments(i){
- let base=rgb(palette[i]),light=base[0]+base[1]+base[2]<1.1;
- return [base,base.map((c,j)=>light?mix(c,.79,.39):c*[.56,.5,.48][j]),base.map((c,j)=>mix(c,[1,.49,.12][j],.76))]
+const classicPalette=['f5ae60','fff0d7','a0abb3','394049','855b47','fffdf7','c3ccd0','a599ac','d2ab85','af6043','ffe19a','656570'];
+const palette=['ff862e','f7d1a9','a3b0bb','242532','70412f','e1e6ef','6da8d6','b397d2','ca904c','ba4935','ffe370','53586a'];
+const furNames=['주황','크림','은회색','검정','초콜릿 갈색','흰색','블루','라일락','황갈색','붉은 갈색','연노랑','진회색'];
+const patterns=['무지','줄무늬','삼색','양말','얼룩','점박이'];
+const eyeColors=['eab752','70b989','80bfe9','965831','ff791b','667e99'];
+const eyeNames=['노랑','초록','하늘','갈색','호박색','회청색'];
+const eyePair=eyes=>Array.isArray(eyes)?eyes:[eyes,eyes];
+function pigments(i,classic=false){
+ let base=rgb((classic?classicPalette:palette)[i]);
+ if(classic){
+  let light=base[0]+base[1]+base[2]<1.1;
+  return [base,base.map((c,j)=>light?mix(c,.79,.39):c*[.56,.5,.48][j]),base.map((c,j)=>mix(c,[1,.49,.12][j],.76))]
+ }
+ return [base,base.map(c=>c*(i===3?.16:.46)),rgb(i===0?'cf4b0b':'ff8b28')]
 }
-// 정점에는 표면 종류와 명암만 담고 플레이어의 색은 팔레트가 바뀔 때만 갱신한다.
-for(let i=0;i<4;i++)colors['tint'+i]=Object.assign([1,1,1],{material:-81-i});
-let lastTint='';
+// 중립 정점에 명암만 굽고 털 세 가지와 화면 왼쪽·오른쪽 홍채에 각각 색을 입힌다.
+for(let i=0;i<5;i++)colors['tint'+i]=Object.assign([1,1,1],{material:-81-i});
+let lastTint='',furFade=null;
+const editorTime=()=>clock+(dressing?spinTime:0);
+function furTones(){
+ const to=pigments(saved.fur,saved.classic!=null);
+ if(!furFade)return to;
+ const t=smooth((editorTime()-furFade.start)/.18);
+ if(t===1){furFade=null;return to}
+ return to.map((v,i)=>v.map((c,j)=>mix(furFade.from[i][j],c,t)))
+}
 function applyFur(){
- let k=saved.fur+'/'+saved.eyes;
- if(lastTint===k)return;
+ const k=saved.fur+'/'+saved.classic+'/'+saved.eyes;
+ if(!furFade&&lastTint===k)return;
  lastTint=k;
- let values=[...pigments(saved.fur),rgb(eyeColors[saved.eyes])];
+ const values=[...furTones(),...eyePair(saved.eyes).map(i=>rgb(eyeColors[i]))];
  values.forEach((v,i)=>gl.uniform3f(U['tint'+i],...v))
 }
 let quality=0,clock=0,phase=0,idle=0,ear=0,previewStart=-1;
@@ -1383,8 +1449,14 @@ function shadow(x,z,a,b,h=.004){
 }
 // 모델의 앞은 +Z. 몸통과 각각의 발을 접어 식빵 자세로 전환한다.
 function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
- let [,fur,mark,white]=coats[coat],cal=coat===2,tux=coat===3,orange='f59b45';
- if(!friend){fur='tint0';mark='tint1';orange='tint2'}
+ const classic=friend||saved.classic!=null;
+ if(!friend&&classic)coat=saved.classic;
+ const cal=coat===2,tux=coat===3,tabby=coat===1||coat===0&&classic,pie=coat===4,spots=coat===5;
+ let [fur,mark,white]=classicCoats[coat]||[],orange='f59b45';
+ if(!friend){
+  fur='tint0';mark='tint1';orange='tint2';
+  if(!classic)white=cal||tux||pie?'ffffff':fur
+ }
  const tilt=friend?0:lean*walk;
  const b=bodyShape(adult),s=.112*b.size,preview=mode==='title';
  const detail=n=>quality===2?max(5,Math.round(n*.76)):n;
@@ -1400,16 +1472,30 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  }
  body(0,0,-.24,.84,.8-.16*loaf,1.07,fur,14);
  body(0,-.12,.34,.73,.66,.61,white,9);
- if(!tux)for(let i=0;i<3;i++){
-  let k=cal&&i===1?orange:mark;
+ if(tabby||cal||pie||spots)for(let i=0;i<3;i++){
+  let k=pie?white:cal?(i===1?orange:classic?mark:white):mark;
+  if(pie||spots){
+   for(let side of [-1,1]){
+    if(pie&&side===(i===1?1:-1))continue;
+    const size=pie?.39:.145;
+    body(side*(pie?.32:.26),.71-loaf*.15,-.89+i*.53+.09*side,size,.095,size*.86,k,8,-side*.32)
+   }
+   continue
+  }
   body(.037*sin(3*i),.63-loaf*.14,-.88+i*.38,.44+.035*i,.17,cal?.26:coat===1?.065:.087+.016*i,k,8,.09*sin(i*2))
  }
  for(let side of [-1,1]){
   if(tux){
    body(side*.43,-.09,.52,.274,.48,.33,white,8,side*.31)
-  }else{
+  }else if(pie||spots){
+   for(let i=0;i<(pie?2:3);i++){
+    const size=pie?.36+.075*side:.145;
+    body(side*(i===1?.79:.72),.16-loaf*.1,-.76+i*(pie?.72:.49),.11,size,size,pie?white:mark,8,side*.22);
+    if(spots)body(side*.716,-.25,-.59+i*.41,.103,.128,.14,mark,7,-side*.36)
+   }
+  }else if(tabby||cal){
    for(let i=0;i<2;i++){
-    let patch=cal && (side<0)===(i===0)?orange:mark;
+    let patch=cal?((side<0)===(i===0)?orange:classic?mark:white):mark;
     body(side*(.694+.067*i),.22-.07*loaf,-.64+.41*i,.095,.31-.05*loaf,cal?.24:coat===1?.061:.092,patch,6,side*.31)
    }
   }
@@ -1430,7 +1516,7 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
   let p=b.paw,pawY=.21*p+dy+(front>0?.205:.134)*jump;
   let top=by+.09,foot=pawY-.08*p;
   ball(xx,(top+foot)/2,zz-.45*b.swing*swing,b.leg,(top-foot)/2,b.leg,fur,detail(7));
-  ball(xx,pawY,zz+.087*p,.275*p,.21*p,.323*p,white,detail(9));
+  ball(xx,pawY,zz+.087*p,.275*p,.21*p,.323*p,classic||tux?white:fur,detail(9));
   for(let toe of [-1,1]){
    let tx=xx+toe*.079*p;
    rod([tx,pawY-.058*p,zz+.381*p],[tx,pawY+.048*p,zz+.401*p],.009*p,'d9ad94',3)
@@ -1442,7 +1528,8 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
   let p=[tailSide*mix(b.tail*u*((adult?1.12:1.76)+.32*sin(f*2.2)+.24*sin(u*5+f*2)),1.09*b.width*sin(u*2.2)+.26*u*sin(f*2),l),
    mix(by+b.tail*(u*1.58+.18*sin(4*u+f*2)),r+.1+.09*cos(f+u*3),l),
    mix(-1.06*b.length-b.tail*(.86*sin(u*2)+u*.25),-1.25*b.length+1.96*b.tail*u*u,l)];
-  let c=i>=7?white:i%3===1?mark:fur;
+  let c=classic?(i>=7?white:i%3===1?mark:fur):
+   tabby||spots?(i%3===1?mark:fur):cal&&i>=7?orange:pie&&i>4&&i<8?white:fur;
   rod(t,p,r,c,detail(8));ball(...p,r,r,r,c,detail(7));t=p
  }
  let Y=by+(adult?.77:1.01)+.1*jump,Z=.73*b.length;
@@ -1450,9 +1537,9 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  if(pose===3||pose===4||pose===16||pose===19){Y-=.46+.12*sin(8*poseAge);Z+=.29}
  if(pose===12){Y+=.32*sin(PI*poseAge/2.5);blink=true}
  if(pose===1)nod+=.055*sin(31*poseAge);
- local(x+(sn*Z+cs*tilt)*s,y+Y*s,z+(cs*Z-sn*tilt)*s,a+.13*sin(f*1.37)*(1-walk),s*b.head);
+ local(x+(sn*Z+cs*tilt)*s,y+Y*s,z+(cs*Z-sn*tilt)*s,a+.13*sin(f*1.37)*(1-walk)*(preview?1-eyeZoom:1),s*b.head);
  for(let side of [-1,1]){
-  let e=side*(.86+.083*sin(f*3+side)+ear*.12),c=cal?(side<0?mark:orange):fur;
+  let e=side*(.86+.083*sin(f*3+side)+ear*.12),c=cal?(side<0?(classic?mark:white):orange):fur;
   let A=[side*.28,.54,.38],B=[side*1.05,.23,.28],C=[e,.5+.81*b.ear+.1*ear,-.045],D=[side*.6,.41,-.48];
   tri(A,B,C,c);tri(B,C,D,c,.89);tri(A,C,D,c,.87);
   tri([side*.49,.62,.362],[side*.946,.39,.3],[e*.98,.5+.62*b.ear+.08*ear,.07],'fa9a94');
@@ -1461,26 +1548,55 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  }
  if(pose===12)ball(0,-.39,1.01,.23,.23*sin(PI*poseAge/2.5),.06,'752e44',9);
  ball(0,nod,0,1.15,.965,.94,fur,18);
- if(cal)for(let i of [-1,1])ball(i*.57,.36+nod,.19,.55,.565,.611,i<0?mark:orange,detail(12));
- if(!tux&&!cal){
+ if(cal)for(let i of [-1,1])ball(i*.57,.36+nod,.19,.55,.565,.611,i<0?(classic?mark:white):orange,detail(12));
+ if(pie){
+  ball(-.51,nod+.28,.34,.61,.59,.565,white,detail(12),-.27);
+  ball(-.18,nod+.58,.47,.35,.31,.32,white,detail(10));
+  ball(.87,nod+.19,-.33,.28,.45,.48,white,detail(10))
+ }
+ if(spots){
+  for(let side of [-1,1]){
+   ball(side*.33,nod+.565,.675,.143,.153,.104,mark,detail(9));
+   ball(side*.73,nod+.495,.504,.123,.13,.126,mark,detail(8));
+   ball(side*1.015,nod+.135,.36,.136,.146,.14,mark,detail(8));
+   ball(side*.51,nod+.26,-.763,.18,.18,.14,mark,detail(8))
+  }
+  ball(0,nod+.78,.506,.1,.109,.113,mark,detail(8))
+ }
+ if(tabby&&classic){
   for(let i=-1;i<=1;i++)ball(i*.235,.707+nod,.595-abs(i)*.058,coat===1?.051:.074,(coat===1?.287:.222)-abs(i)*.055,.115,mark,detail(8),i*-.22);
   for(let i=-1;i<=1;i++)ball(i*.28,.39+nod,-.79,.103,.31,.112,mark,detail(8),i*-.3)
+ }else if(tabby){
+  // 이마에서 뒤통수까지 머리 타원체를 따라 양끝이 가늘어지는 줄을 놓는다.
+  for(let i=-1;i<=1;i++){
+   let left,right;
+   for(let j=0;j<=14;j++){
+    const t=j/14,a=.48+.14*abs(i)+t*(2.42-.24*abs(i));
+    const center=i*(.218+.09*sin(PI*t)),width=.079*sqrt(sin(PI*t));
+    const point=u=>[1.16*u,nod+.975*sqrt(1-u*u)*sin(a),.95*sqrt(1-u*u)*cos(a)];
+    const l=point(center-width),r=point(center+width);
+    if(j)quad(left,right,r,l,mark,.9+.15*sin(a));
+    left=l;right=r
+   }
+  }
  }
  ball(0,nod-.29,.678,.69,.497,.29,white,detail(12));
  if(tux||cal)ball(0,nod+.032,.852,.22,.475,.103,white,detail(10));
  for(let side of [-1,1]){
   let X=side*.458,Y=.04+nod,q=b.eye;
-  if(blink){
+  if(blink&&!(preview&&eyeZoom>0)){
    rod([X-.16*q,Y,.899],[X,Y+.06,.92],.035,'362326');rod([X,Y+.06,.92],[X+.16*q,Y,.899],.035,'362326')
   }else{
-   ball(X,Y,.834,.209*q,.247*q,.117,friend?(tux?'fbcd80':'965831'):'tint3',12);
-   ball(X,Y+.019*q,.877,.178*q,.213*q,.109,'291f26',11);
+   const iris=friend?(tux?'fbcd80':'965831'):side<0?'tint3':'tint4';
+   const pupil=friend?1:saved.classicEyes?(preview?1-eyeZoom:1):0;
+   ball(X,Y,.834,.209*q,.247*q,.117,iris,12);
+   ball(X,Y+.019*q,.877,mix(.112,.178,pupil)*q,mix(.167,.213,pupil)*q,.109,'291f26',11);
    ball(X-.054*q,Y+.108*q,.975,.061*q,.067*q,.023,'ffffff',detail(8));
    ball(X+.071*q,Y-.055*q,.982,.023*q,.026*q,.012,'ffefd9',6)
   }
   ball(side*.704,Y-.271,.697,.157,.078,.063,'ff9891',detail(9));
   for(let i=0;i<2;i++)ball(side*(.367+.092*i),nod-.304-.06*i,.935-.029*i,.019,.017,.011,'c78168',4);
-  if(!tux&&!cal)for(let i=0;i<2;i++)ball(side*1.025,nod+i*.196,.34,.105,.053,.182,mark,detail(7),side*.23);
+  if(tabby)for(let i=0;i<2;i++)ball(side*(classic?1.025:.969),nod+i*.196,classic?.34:.41,.105,.053,classic?.182:.225,mark,detail(7),side*.23);
   for(let i of [-1,1])rod([side*.59,nod-.31,.824],[side*1.32,nod-.27+i*.137,.74],.012,'624843');
   rod([0,nod-.27,.994],[side*.085,nod-.34,.99],.019,'5a3633');
   rod([side*.085,nod-.34,.99],[side*.177,nod-.29,.984],.018,'5a3633')
@@ -1520,10 +1636,21 @@ const shapes={
  fish:'<path d="M7 12q8-12 15 0-7 12-15 0L2 7v10z"/><circle cx="17" cy="11" r=".6"/>'
 };
 function icon(n){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">'+shapes[n]+'</svg>'}
-function face(i,tone){
- let [,c,m,w]=coats[i],o='f4a455';
- if(tone!=null)[c,m,o]=pigments(tone).map(v=>v.map(q=>Math.round(q*255).toString(16).padStart(2,'0')).join(''));
- return '<svg viewBox="0 0 60 52"><path fill="#'+c+'" d="M5 28L8 2Q10 0 22 10H38Q52 0 53 2L56 28"/><path fill="#ffab9e" d="M10 19L11 7 20 16M40 16L50 7 51 19"/><ellipse cx="30" cy="29" rx="27" ry="21" fill="#'+c+'"/>'+(i===2?'<path fill="#'+o+'" d="M33 9Q54 7 56 30Q39 33 33 9"/><path fill="#'+m+'" d="M4 27Q6 9 28 8Q20 27 4 27"/>':i<2?'<path stroke="#'+m+'" stroke-linecap="round" stroke-width="4" d="M30 10v7M23 11l1 4M37 11l-1 4"/>':'')+'<ellipse fill="#'+w+'" cx="30" cy="38" rx="14" ry="10"/><g fill="#352628" stroke="#fff8db" stroke-width="1"><circle cx="18" cy="28" r="4.5"/><circle cx="42" cy="28" r="4.5"/></g><path stroke="#563b39" stroke-width="2" fill="none" d="M26 38q2 2 4-1 2 3 4 1"/><circle fill="#e68677" cx="30" cy="35" r="2"/></svg>'
+function face(r,i=r.coat){
+ const classic=r.classic!=null&&i===r.coat;
+ const [c,m,o]=pigments(r.fur,classic).map(v=>v.map(q=>Math.round(q*255).toString(16).padStart(2,'0')).join(''));
+ const w=classic?classicCoats[r.classic][2]:'ffffff';
+ const patches=[
+  '',
+  '<path stroke="#'+m+'" stroke-linecap="round" stroke-width="4" d="M30 10v7M23 11l1 4M37 11l-1 4"/>',
+  '<path fill="#'+o+'" d="M33 9Q54 7 56 30Q39 33 33 9"/><path fill="#'+(classic?m:w)+'" d="M4 27Q6 9 28 8Q20 27 4 27"/>',
+  '<path fill="#'+w+'" d="M24 35Q30 7 36 35Z"/>',
+  '<path fill="#fff" d="M4 27Q6 9 28 8Q34 16 27 20Q28 38 4 27"/>',
+  '<g fill="#'+m+'"><circle cx="22" cy="16" r="4"/><circle cx="35" cy="14" r="3"/><circle cx="46" cy="18" r="3"/></g>'
+ ];
+ const eyes=eyePair(r.eyes).map((id,j)=>'<circle cx="'+(18+24*j)+'" cy="28" r="5.5" stroke="#'+eyeColors[id]+'" stroke-width="3.2"/>').join('');
+ return '<svg aria-hidden="true" viewBox="0 0 60 52"><path fill="#'+c+'" d="M5 28L8 2Q10 0 22 10H38Q52 0 53 2L56 28"/><path fill="#ffab9e" d="M10 19L11 7 20 16M40 16L50 7 51 19"/><ellipse cx="30" cy="29" rx="27" ry="21" fill="#'+c+'" stroke="#25474440"/>'+patches[i]+
+  '<ellipse fill="#'+(classic||i>=2&&i<=4?w:c)+'" cx="30" cy="38" rx="14" ry="10"/><g fill="#352628">'+eyes+'</g><path stroke="#563b39" stroke-width="2" fill="none" d="M26 38q2 2 4-1 2 3 4 1"/><circle fill="#e68677" cx="30" cy="35" r="2"/></svg>'
 }
 function button(parent,html,fn,cls='',label){
  let b=document.createElement('button');b.innerHTML=html;b.className=cls;b.onclick=fn;if(label)b.setAttribute('aria-label',label);$(parent).appendChild(b);return b
@@ -1561,15 +1688,27 @@ function normalize(v={},id=1){
  }
  r.photos=Object.fromEntries(Object.entries(r.photos||{}).filter(([id,url])=>/^[mar]\d{1,2}$/.test(id)&&validPhoto(url)).slice(0,40));
  r.gallery=Array.isArray(r.gallery)?r.gallery.slice(0,30):[];
- for(let k of ['coat','time','eyes'])if(![0,1,2,3].includes(r[k]))r[k]=0;
- if(!Number.isInteger(r.fur)||!palette[r.fur])r.fur=[0,2,1,3][r.coat];
+ if(![0,1,2,3].includes(r.time))r.time=0;
+ const validEye=i=>Number.isInteger(i)&&!!eyeColors[i];
+ if(!validEye(r.eyes)&&!(Array.isArray(r.eyes)&&r.eyes.length===2&&r.eyes.every(validEye)))r.eyes=0;
+ // v2 키는 유지한다. classic은 원래 줄 폭·팔레트 보존용이며 새 털 선택 시 null이 된다.
+ if(r.classic===undefined){
+  const old=r.coat??r.pattern;
+  const id=typeof old==='string'?['치즈','고등어','삼색','턱시도'].indexOf(old):old;
+  r.classic=[0,1,2,3].includes(id)?id:null;
+  r.classicEyes=r.classic!=null&&!Array.isArray(r.eyes)
+ }
+ if(![0,1,2,3].includes(r.classic))r.classic=null;
+ if(r.classic!=null)r.coat=[1,1,2,3][r.classic];
+ if(!Number.isInteger(r.coat)||!patterns[r.coat])r.coat=0;
+ if(!Number.isInteger(r.fur)||!palette[r.fur])r.fur=[0,2,1,3][r.classic]??0;
  r.id=id;r.name=catName(r.name,id);r.created=Number(r.created)||Date.now();
  return r
 }
 const cats=Array(4).fill(null),catalog={version:2,slots:Array(4).fill(null),lastCat:null};
 function summary(r,id){
- const {name,created,last,coat,adult,fur,place}=r;
- return {id,name,created,last,coat,adult:!!adult,fur,place,count:r.mem.length}
+ const {name,created,last,coat,adult,fur,place,eyes,classic}=r;
+ return {id,name,created,last,coat,adult:!!adult,fur,place,eyes,classic,count:r.mem.length}
 }
 function persist(id){
  let r=cats[id-1];
@@ -1634,6 +1773,7 @@ function nearestWalk(u,v){
  return best||{x:63,z:-34.5}
 }
 function restoreWalk(p){
+ resetButtons();
  stage=clamp(saved.stage|0,0,5);lesson=clamp(saved.lesson|0,0,2);
  dayClock=+saved.dayClock||0;autoTime=clamp(+saved.autoTime||0,0,2);
  mode='walk';missionStart=clock;purposeEnd=clock;show('hud');show('skipIntro',false);
@@ -1650,7 +1790,6 @@ function restoreWalk(p){
    passage.platform=r.area==='platform'||!!r.platform;
    room.throughGate=!!r.throughGate;
    passage.t=clock-2;metroMotion();
-   if(room.throughGate&&!onPlatform()){roomExit[1]=1.49;roomExit[2]=-3.31}
   }
   if(r.area!=='stairs'){
    let q=roomPoint(p);
@@ -1704,7 +1843,7 @@ function develop(){
 function card(id,symbol,title,hint,done,extra=''){
  const url=done&&saved.photos[id];
  const n=Number(id.slice(1)),lakeHint=id[0]==='m'&&spots[n]?.lake;
- const illustration=done?face(coat,saved.fur)+icon(symbol):'<svg class="hintArt" viewBox="0 0 90 60"><rect width="90" height="60" fill="#feeec9"/><circle cx="69" cy="14" r="9" fill="#ffb65d"/>'+
+ const illustration=done?face(saved)+icon(symbol):'<svg class="hintArt" viewBox="0 0 90 60"><rect width="90" height="60" fill="#feeec9"/><circle cx="69" cy="14" r="9" fill="#ffb65d"/>'+
  (lakeHint?'<path d="M0 37 Q22 29 45 37 T90 34 V60 H0" fill="#57adcb"/><path d="M8 49 Q29 42 49 48 T86 45" fill="none" stroke="#fff" stroke-width="3"/>':'<path d="M12 55V24L36 10L59 24V55" fill="#db8868"/><path d="M20 53V32H48V53" fill="#7e9eab"/>')+
  '<path d="M64 48V28" stroke="#905d45" stroke-width="4"/><circle cx="64" cy="26" r="13" fill="'+(n%2?'#ea96b2':'#6fba83')+'"/></svg>'+icon(symbol);
  return '<span class="print'+(done?'':' faded')+'">'+illustration+
@@ -1761,6 +1900,7 @@ function ambience(){
  note=(note+1)%melody.length;
  if(clock>nextBird&&period()!==2){nextBird=clock+5+Math.random()*6;sound(1690,.25,.013,2410);sound(2350,.4,.009,1550)}
 }
+let soundUntil=0;
 function sound(hz=523,d=.28,vol=.055,to=hz,delay=0){
  if(saved.mute)return;
  try{
@@ -1768,7 +1908,7 @@ function sound(hz=523,d=.28,vol=.055,to=hz,delay=0){
   let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+delay;
   o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(to,t+d*.7);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(g);g.connect(master);o.start(t);o.stop(t+d)
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+d);soundUntil=max(soundUntil,t+d)
  }catch{}
 }
 function meow(){
@@ -1930,31 +2070,58 @@ $('backWalk').onclick=()=>{
  updateHud();toast(stage===0?goalName():goals[stage])
 };
 function toast(t,d=2.6){$('toast').textContent=t;show('toast',!!t);toastTill=t?clock+d:0}
-const milestones=['벚꽃잎이 더 많이 날려요','호수 위에 반딧불이 켜졌어요','이웃 고양이가 전망대에서 응원해요','놀이섬에 축하 불꽃이 피어나요'];
+const prizeNames=['벚꽃비','반딧불','응원','불꽃놀이'];
+const records=[];
+function resetRecords(){
+ records.length=0;show('record',false)
+}
+// 도감은 즉시 저장한다. 연출과 첫 냄새 안내가 끝난 뒤 각 기록에 2.5초씩 배정한다.
+function recordStep(dt){
+ if(!records.length||celebration||clock<sniffUntil)return;
+ let entry=records[0];
+ if(entry.left>0){
+  entry.left-=dt;
+  if(entry.left>1e-8)return;
+  records.shift();show('record',false);
+  if(entry.count===spots.length)album();
+  entry=records[0]
+ }
+ if(!entry||clock+1e-8<entry.after)return;
+ entry.left=2.5;
+ $('record').textContent='도감에 새로 담겼어요 · '+spots[entry.id].name+' ('+entry.count+'/'+spots.length+')';
+ show('record')
+}
+const milestones=['벚꽃이 더 많이 날려요','호수 위에 반딧불이 켜졌어요','이웃 고양이가 전망대에서 응원해요','놀이섬에 축하 불꽃이 피어나요'];
 let celebration=null;
 function celebrate(count){
  stopWalk();
  celebration={count,age:0};
  reflectedAt=-1;
- $('milestoneText').textContent=count+'곳 발견! '+milestones[count/5-1]+' ›';
+ const i=count/5-1,next=count+5;
+ const title=count===spots.length?'도감 완성!':'도감 '+count+'곳 달성!';
+ const progress=prizeNames[i+1]?'다음 보상 · '+next+'곳 '+prizeNames[i+1]+' ('+count+'/'+next+')':'모든 보상을 받았어요 (20/20)';
+ $('milestoneText').innerHTML='<strong>'+icon(['flower','star','heart','star'][i])+title+'</strong>'+
+  '지금까지 '+count+'곳을 찾아서 '+milestones[i]+'<small>'+progress+'</small>';
  show('celebration');show('hud',false);show('storyCount',false);show('backWalk',false)
 }
 function resumeWalk(){
  if(!celebration)return;
- let complete=celebration.count===20;
  celebration=null;reflectedAt=-1;
  show('celebration',false);show('hud',mode==='walk');show('storyCount',mode!=='walk');
  if(mode==='walk'){updateHud();hints()}
- if(complete)album()
+ recordStep(0)
 }
 $('celebration').onclick=resumeWalk;
 function remember(i){
  if(saved.mem.includes(i))return;
  saved.mem.push(i);snapshot('m'+i);save();sound(784,.58);
- if(saved.mem.length%5===0)celebrate(saved.mem.length);
+ const count=saved.mem.length,prize=count%5===0;
+ const after=!prize&&greeting?.p===spots[i]?greeting.t+1.6:clock;
+ records.push({id:i,count,left:0,after});
+ if(prize)celebrate(count);
+ else recordStep(0);
  if(saved.mem.length===1){
   rewardStart=max(clock,sniffUntil);
-  $('record').textContent='도감에 기록했어요 · '+spots[i].name;
   show('reward',clock>=sniffUntil);
   for(let b of [voice,photoButton]){
    b.hidden=false;
@@ -2143,43 +2310,97 @@ function livingWorld(){
   local()
  }
 }
-let creating=0,dressing=false,spinTime=0,pickedFur=false;
+let creating=0,dressing=false,spinTime=0,eyeZoom=0,eyeTurn=null;
+const spinAngle=t=>(t-previewStart)*.69+.25;
+function previewPose(t){
+ if(!eyeTurn)return {a:spinAngle(t),zoom:0};
+ const {start,a,zoom,focus,resume}=eyeTurn;
+ const elapsed=t-start,f=smooth(elapsed/.48);
+ if(!focus&&elapsed>=.48)return {a:resume+(elapsed-.48)*.69,zoom:0};
+ return {a:angle(a,focus?0:resume,f),zoom:mix(zoom,focus?1:0,f)}
+}
+function focusEyes(focus){
+ if(focus===!!eyeTurn?.focus)return;
+ const start=editorTime(),{a,zoom}=previewPose(start);
+ const resume=focus&&zoom===0?a:eyeTurn.resume;
+ eyeTurn={start,a,zoom,focus,resume}
+}
+function resetPreview(){
+ previewStart=editorTime();eyeTurn=null;eyeZoom=0
+}
+function markChoice(b,on){
+ b.className=on?'sel':'';b.setAttribute('aria-pressed',on)
+}
 function paintPalette(){
- for(let [id,field,tones,names] of [['swatches','fur',palette,furNames],['eyes','eyes',eyeColors,['노랑','초록','하늘','갈색']]]){
-  $(id).innerHTML='';
-  tones.forEach((tone,i)=>{
-   let b=button(id,'',()=>{
-    saved[field]=i;if(field==='fur')pickedFur=true;paintPalette();
-    if(dressing)save();
-    else refreshCoats()
-   },i===saved[field]?'sel':'',names[i]);
-   b.style.backgroundColor='#'+tone;b.setAttribute('aria-pressed',i===saved[field])
+ const odd=Array.isArray(saved.eyes),pair=eyePair(saved.eyes);
+ $('furLabel').textContent=furNames[saved.fur];
+ $('eyeLabel').textContent=odd?'':eyeNames[saved.eyes];
+ $('leftLabel').textContent=eyeNames[pair[0]];$('rightLabel').textContent=eyeNames[pair[1]];
+ markChoice($('odd'),odd);show('oddRows',odd);
+ for(let [id,index] of [['swatches',saved.fur],['eyes',saved.eyes],['leftEye',pair[0]],['rightEye',pair[1]],['coats',coat],['size',+adult]]){
+  Array.from($(id).children).forEach((b,i)=>{
+   markChoice(b,i===index);
+   if(id==='coats')b.innerHTML=face(saved,i)+patterns[i];
+   if(id==='swatches')b.style.backgroundColor='#'+(saved.classic!=null&&i===index?classicPalette:palette)[i]
   })
  }
 }
-function refreshCoats(){
+function chooseFur(fur,pattern){
+ focusEyes(false);
+ const from=furTones();
+ saved.classic=null;saved.fur=fur;saved.coat=coat=pattern;
+ furFade={start:editorTime(),from};
+ paintPalette();if(dressing)save()
+}
+function chooseEyes(eyes){
+ focusEyes(true);saved.eyes=eyes;saved.classicEyes=false;
+ paintPalette();if(dressing)save()
+}
+function setupEditor(){
+ for(let group of ['eyeGroup','furGroup','patternGroup']){
+  const focus=()=>focusEyes(group==='eyeGroup');
+  $(group).onpointerdown=$(group).onfocusin=focus
+ }
+ for(let id of ['swatches','eyes','leftEye','rightEye']){
+  $(id).innerHTML='';
+  const fur=id==='swatches',side=['leftEye','rightEye'].indexOf(id);
+  (fur?palette:eyeColors).forEach((tone,i)=>{
+   const name=(fur?furNames:eyeNames)[i];
+   let b=button(id,'',()=>{
+    if(fur)chooseFur(i,coat);
+    else if(side<0)chooseEyes(i);
+    else{
+     const pair=eyePair(saved.eyes).slice();pair[side]=i;chooseEyes(pair)
+    }
+   },'',(side<0?'':side?'오른쪽 눈 ':'왼쪽 눈 ')+name);
+   b.title=name;b.style.backgroundColor='#'+tone
+  })
+ }
+ $('odd').onclick=()=>{
+  chooseEyes(Array.isArray(saved.eyes)?saved.eyes:[2,0]);
+  $('title').scrollTop=$('title').scrollHeight
+ };
  $('coats').innerHTML=$('size').innerHTML='';
- coats.forEach(([n],i)=>button('coats',face(i,i===coat?saved.fur:undefined)+n,()=>{
-  coat=i;
-  if(!pickedFur){saved.fur=[0,2,1,3][i];paintPalette()}
-  ear=1;meow();refreshCoats()
- },i===coat?'sel':'').setAttribute('aria-pressed',i===coat));
+ patterns.forEach((n,i)=>button('coats','',()=>{
+  chooseFur(saved.fur,i);ear=1;meow()
+ },'',n));
  ['아기 고양이','성묘'].forEach((n,i)=>button('size',n,()=>{
-  adult=!!i;previewStart=clock;ear=1;meow();refreshCoats()
- },i==adult?'sel':'').setAttribute('aria-pressed',i==adult))
+  adult=!!i;resetPreview();ear=1;meow();paintPalette()
+ }));
+ paintPalette()
 }
 function editCat(id){
- creating=id;dressing=!id;
+ creating=id;dressing=!id;spinTime=0;furFade=null;
  if(id){
-  saved=normalize({},id);pickedFur=false;adult=false;coat=0;
+  saved=normalize({},id);adult=false;coat=saved.coat;
   $('catName').value='';$('catName').placeholder=saved.name
  }else{
-  show('dialog',false);show('hud',false);show('backWalk',false);show('title');spinTime=0
+  show('dialog',false);show('hud',false);show('backWalk',false);show('title')
  }
- show('profiles',false);show('editor');show('catName',!!id);show('coats',!!id);show('size',!!id);
+ show('profiles',false);show('editor');show('catName',!!id);show('size',!!id);
  show('cancelCat',!!id);$('start').textContent=id?'산책 시작':'설정으로';
  $('heading').textContent=id?'새 고양이':'털과 눈 색';
- $('title').scrollTop=0;previewStart=clock;refreshCoats();paintPalette()
+ $('title').scrollTop=0;resetPreview();setupEditor()
 }
 function removeCat(id){
  const r=cats[id-1];
@@ -2193,8 +2414,9 @@ function removeCat(id){
  chooseCat()
 }
 function chooseCat(){
- jumpQueued=false;jumpIndex=-1;checkTill=0;previewStart=clock;
- activeId=creating=0;dressing=false;mode='title';stopWalk();
+ resetRecords();
+ jumpQueued=false;jumpIndex=-1;checkTill=0;
+ activeId=creating=0;dressing=false;mode='title';stopWalk();furFade=null;lastTint='';resetPreview();
  room=passage=leap=insideJump=fall=landing=play=planned=celebration=voiceStart=pendingPhoto=detour=origin=duckPass=support=null;
  roomSolids=[];hop=0;photo=selfie=false;stage=lesson=0;timeFade=null;
  hideHold();toast('');
@@ -2206,7 +2428,7 @@ function chooseCat(){
  $('deleteTip').hidden=!cats.some(Boolean);
  cats.forEach((r,i)=>{
   let id=i+1,held=false,timer;
-  let b=button('catSlots',r?face(r.coat,r.fur)+'<span><b></b><small></small></span><em>이어하기</em>':
+  let b=button('catSlots',r?face(r)+'<span><b></b><small></small></span><em>이어하기</em>':
    '<span class="plus">＋</span>새 고양이',()=>{if(!held)r?playCat(id):editCat(id)},r?'filled':'empty');
   if(!r)return;
   b.querySelector('b').textContent=r.name+' · '+(r.adult?'성묘':'아기');
@@ -2225,6 +2447,7 @@ function chooseCat(){
 }
 $('cancelCat').onclick=chooseCat;
 $('start').onclick=()=>{
+ furFade=null;lastTint='';resetPreview();
  if(dressing){dressing=false;show('title',false);show('hud');updateHud();render();settings();return}
  if(!creating)return;
  saved.name=catName($('catName').value,creating);saved.coat=coat;saved.adult=adult;
@@ -2232,7 +2455,7 @@ $('start').onclick=()=>{
 };
 function goodbye(){
  if(!save())return;
- meow();modal('저장했어요. 이제 앱을 닫아도 돼요','다음 산책 때 또 만나요!',[['고양이 바꾸기',chooseCat],['이어하기',null,'primary']],'<div class="farewell">'+face(coat,saved.fur)+'</div>')
+ meow();modal('저장했어요. 이제 앱을 닫아도 돼요','다음 산책 때 또 만나요!',[['고양이 바꾸기',chooseCat],['이어하기',null,'primary']],'<div class="farewell">'+face(saved)+'</div>')
 }
 
 const tabBar='<div class="line seg" id="tabs"></div>';
@@ -2245,6 +2468,7 @@ function modal(title,text,buttons,body=''){
 }
 
 function begin(){
+ resetRecords();
  pendingPhoto=null;room=passage=insideJump=null;roomSolids=[];
  prints.length=0;stride=0;boom=null;passedGap=guideCache=labelPos=placeState=null;
  jumpQueued=false;fall=landing=null;support=duckPass=play=planned=null;chipTime=-10;show('chip',false);show('context',false);
@@ -2267,6 +2491,7 @@ function aim(){
  return atan2(u,-v)
 }
 function enter(u){
+ resetButtons();
  show('storyCount',false);stopWalk();
  follow=0;if(u===48){x=63;z=-34.5}else if(u===39||u===64){z=lake(u);x=u}followX=x;followZ=z;mode='walk';yaw=aim();faceA=PI-yaw;manual=0;idle=0;show('talk',false);show('hud');updateHud();save()
 }
@@ -2287,6 +2512,38 @@ function updateCount(){
   ['','생선 간식 주워 보기','울타리 아래 구멍으로 들어가 보기','보리에게 인사해 보기','아지트에 꽃방석 놓아 보기','전망대에 올라가 보기'][stage];
  $('nextClue').textContent=clue
 }
+// 버튼 노드와 입력 핸들러는 유지하고 의미가 바뀔 때만 내용을 바꾼다.
+const controlsState={},controlIds=['act','jump'];
+function resetButtons(){
+ for(let id of controlIds){
+  delete controlsState[id];$(id).setAttribute('data-cue','0')
+ }
+}
+function controlLabel(id,label,kind=label){
+ const b=$(id),prev=controlsState[id];
+ if(prev?.kind===kind&&prev.label===label)return;
+ const cue=prev&&clock-prev.at>=.6-1e-8&&mode==='walk'&&!loadingCat&&!passage&&!celebration&&!$('hud').hidden&&$('dialog').hidden;
+ controlsState[id]={label,kind,at:cue?clock:prev?.at??-Infinity};
+ const gate=label==='개찰구 넘기',glyph=id==='jump'?'jump':label==='냄새 맡기'?'sense':'paw';
+ b.setAttribute('aria-label',label);b.setAttribute('data-gate',gate?'1':'0');
+ b.setAttribute('data-cue',cue?'1':'0');
+ const old=cue?'<span class="old">'+(prev.label==='개찰구 넘기'?'개찰구<br>넘기':prev.label)+'</span>':'';
+ b.innerHTML=icon(glyph)+'<span aria-hidden="true" class="controlLabel">'+old+'<span class="'+(cue?'new':'')+'">'+
+  (gate?'개찰구<br>넘기':label)+'</span></span>'+
+  (cue?'<span class="bubble cueName" aria-hidden="true">'+label+'</span>':'')+
+  (id==='jump'?'<span class="bubble" id="gateTip" hidden>점프 버튼을 눌러 보세요</span>':'');
+ if(cue&&!saved.mute&&audio&&audio.currentTime>=soundUntil)sound(740,.085,.009,900)
+}
+for(const id of controlIds){
+ $(id).onanimationcancel=$(id).onanimationend=e=>{
+  if(e.animationName==='nudge'&&e.type==='animationend')$(id).setAttribute('data-cue','0');
+  if(e.animationName==='cueName'){
+   if(!$(id).contains(e.target))return;
+   $(id).setAttribute('data-cue','0');e.target.remove();
+   $(id).querySelector('.old')?.remove();$(id).querySelector('.new')?.removeAttribute('class')
+  }
+ }
+}
 function updateHud(){
  show('exitRoom',!!room);
  if(room)return indoorHud();
@@ -2306,13 +2563,12 @@ function updateHud(){
  let badge=checkTill?'<strong class="check">✓</strong>':icon(step?'jump':'pin');
  $('quest').innerHTML=badge+'<div><b>'+place+'</b>'+text+'</div>';
  let a=verb();
- $('act').innerHTML=icon(a==='냄새 맡기'?'sense':'paw')+a;
- $('act').setAttribute('aria-label',a);
+ controlLabel('act',a,storyAction()?'story'+stage:a);
  let climb=canClimb();
  let ready=climb||!!jumpChoice(1.25)&&(!near()||targetSpot()===bed);
  $('jump').className=ready&&!leap&&!hop?'float ready':'float';
  $('act').className=ready||targetSpot()===bed?'float':near()||first?'accent sniff':'accent'
- $('jump').innerHTML=icon('jump')+(climb?'오르기':'점프')
+ controlLabel('jump',climb?'오르기':'점프')
 }
 function settings(){
  const credits=`<section id="credits"><b>정보 / 크레딧</b><br>
@@ -2348,12 +2604,12 @@ function album(){
  let hint=end?'오늘의 산책을 기억할게요. 못 찾은 것 '+missing.length+'개'+(next?' · '+next.clue:' · 모두 찾았어요!'):'냄새 맡기로 곳곳에 숨은 기억을 찾아요.';
  if(!room&&!end&&jumpIndex<0)hint+=' 단서를 누르면 길을 안내해요.';
  if(!missing.length)hint='스무 곳을 모두 찾았어요! 놀이섬 하늘에 축하 불꽃이 피어나요.';
- const rewards=milestones.map((title,i)=>{
+ const rewards=prizeNames.map((title,i)=>{
   let n=(i+1)*5,earned=saved.mem.length>=n;
-  return '<span class="'+(earned?'earned':'')+'">'+(earned?'✓ ':'')+n+'곳 · '+title+'</span>'
+  return '<span class="'+(earned?'earned':'')+'">'+(earned?'✓ 달성 · ':'○ 미달성 · ')+n+'곳 '+title+'<small>'+milestones[i]+'</small></span>'
  }).join('');
  modal((missing.length?'기억 도감':'기억 도감 완성!')+' · '+saved.mem.length+' / '+spots.length,hint,end?[['전경 보기'],['다시 산책하기',begin,'primary']]:[['닫기',null,'primary']],
- tabBar+'<div id="memory"></div><div id="milestones">'+rewards+'</div>');
+ tabBar+'<div id="memory"></div><strong>받은 보상</strong><div id="milestones">'+rewards+'</div>');
  tabs(0);
  for(let p of spots){
   let b=button('memory',card('m'+p.id,p.icon,found(p)?p.name:'',p.clue,found(p)),()=>{
@@ -2767,7 +3023,7 @@ function crawlStep(){
  let {g,side,t,x:u,z:v}=duckPass,f=clamp(clock-t);
  x=mix(u,g.u,smooth(f*2));z=mix(v,g.v-side*.57,smooth(f));phase+=.16;
  if(f>=1){
-  passedGap=g;duckPass=null;save();show("context",false);followX=x;followZ=z;
+  resetButtons();passedGap=g;duckPass=null;save();show("context",false);followX=x;followZ=z;
   if(g===gaps[0]&&!detour&&stage===2){advance();yaw=aim();toast('호숫가 나무 아래에서 보리를 찾아봐요')}
   updateHud()
  }
@@ -2785,8 +3041,9 @@ $('jump').onclick=()=>{
  dismissPurpose();
  play=planned=null;
  if(room){
+  if(gateAhead())return jumpGate();
   let s=nearSite();
-  if(s&&/점프|오르기|다음 책장/.test(s[0]))return interact(s);
+  if(climbSite(s))return interact(s);
   return launch()
  }
  if(canClimb()){
@@ -2851,6 +3108,8 @@ function promptAction(){
  toast(stage===5?'오르기를 다섯 번 눌러요':action[stage]+' 버튼을 눌러요',2)
 }
 function goTo(p,label){
+ // 개찰구 위에서는 양쪽 바닥 사이에 보행 경로가 없으므로 착지 후 경로를 계산한다.
+ if(leap?.gate){leap.aim=p;return}
  if(!room)warning='';
  if(room)room.shot=null;
  planned=null;
@@ -2885,7 +3144,7 @@ $('stick').onpointerdown=e=>{
  stickId=e.pointerId;$('stick').setPointerCapture(stickId);stickMove(e)
 };
 $('stick').onpointermove=stickMove;
-const canSteer=()=>canWalk()||!dressing&&!!leap?.free&&mode==='walk'&&!photo&&!celebration&&$('dialog').hidden&&W>H;
+const canSteer=()=>canWalk()||!dressing&&!!(leap?.free||leap?.gate)&&mode==='walk'&&!photo&&!celebration&&$('dialog').hidden&&W>H;
 $('scene').oncontextmenu=e=>e.preventDefault();
 $('scene').onpointerdown=e=>{
  if(mode==='intro'){finishIntro();return}
@@ -3036,6 +3295,7 @@ function moveStep(dt){
  if(was!==near())updateHud()
 }
 function travel(dt){
+ if(leap?.gate)return gateFlight(dt);
  if(leap?.free)return airborne(dt);
  if(leap){
   if('p' in leap){
@@ -3066,7 +3326,12 @@ function travel(dt){
  if(jumpIndex>=0)return;
  restTime+=dt;
  while(restTime+1e-10>=physicsStep){
+  let prevZ=z;
   restTime-=physicsStep;moveStep(physicsStep);
+  // 첫 단을 향해 입구 앞 경계를 걸어서 통과한 경우만. 옆걸음·복귀·공중 이동은 제외한다.
+  if(room?.area==='hall'&&room.throughGate&&prevZ>platformStairs[2]&&z<=platformStairs[2]&&abs(x)<=.695){
+   startDescent(true);return
+  }
   if(!room)stepOff();
   follow=mix(follow,speed,1-Math.exp(-physicsStep*5));
   const track=1-Math.exp(-physicsStep*32);
@@ -3165,8 +3430,13 @@ function view(){
  }
  if(mode==='intro')return sweep();
  if(mode==='title'){
-  const distance=max(.65,1.02*H/W);
-  camera(62,grade(62,previewZ)+distance*.23,previewZ+distance,0,.205,72,-.53,0,.018,0,.0027);return
+  const distance=max(.65,1.02*H/W),b=bodyShape(adult);
+  eyeZoom=previewPose(clock).zoom;
+  const faceZ=.112*b.size*(.73*b.length+.9*b.head);
+  const close=faceZ+(distance-faceZ)/1.4;
+  const height=.005+.112*b.size*(b.hip+(adult?.77:1.01)+.04*b.head);
+  camera(62,grade(62,previewZ)+mix(distance*.23,height,eyeZoom),
+   previewZ+mix(distance,close,eyeZoom),0,.205*(1-eyeZoom),72,-.53,0,.018,0,.0027);return
  }
  if(mode==='talk'||mode==='rhythm'){
   if(stage===4)camera(homeX-1.15,grade(homeX,homeZ)+.55,homeZ+.61,1.08,-.168,W/H<1.65?66:52,-.42);
@@ -3200,7 +3470,7 @@ const previewZ=lake(62)-1.4;
 function previewCat(isAdult){
  const b=bodyShape(isAdult),u=62;
  const bounce=sin(PI*clamp((clock-previewStart)/.28));
- const angle=(clock-previewStart)*.69+.25;
+ const angle=previewPose(clock).a;
  shadow(u,previewZ,angle,b,.005);
  cat(u,.005+.032*bounce,previewZ,angle,coat,isAdult,0,.04+.04*sin(clock*1.8),bounce)
 }
@@ -3260,7 +3530,7 @@ function actors(){
  }
  festival();
  livingWorld();
- const friend=coat===1?2:1;
+ const friend=(saved.classic??coat)===1?2:1;
  const b=bodyShape(adult);
  if(mode==='title'){
   previewCat(adult);
@@ -3892,6 +4162,12 @@ function concourse(){
 function turnstiles(){
  for(let j=-4;j<=4;j++){
   let u=.7*j-.234,turn=room.lane===j?room.rotation:0;
+  if(room.throughGate&&j===0){
+   // ‘나가는 곳’ 표지 아래 가운데 바를 열고 바닥 화살표를 표시한다.
+   kind=8;tri([-.105,.021,-.8],[.105,.021,-.8],[0,.021,-.61],'60ffb7');
+   box(0,.021,-.91,.072,.008,.25,'60ffb7');kind=0;
+   continue
+  }
   for(let i=0;i<3;i++){
    let a=tau*i/3+turn,c=cos(a);
    let tip=[u+.227*(1+c),.37-.166*(1-c),.274*sin(a)];
@@ -4032,33 +4308,80 @@ function metroBuild(area){
  else concourse();
  roomMesh=seal(roomBuffer)
 }
+// 1 좌표 단위는 4m. 개찰구 중심은 z=0, 타는 곳은 기존 입구와 같은 자리다.
+const platformStairs=['타는 곳 계단',0,-3.31],exitLane=.23;
+const gateFront=()=>room?.area==='hall'&&!room.throughGate&&abs(x)<=3.22&&z>=.5;
+const gateAhead=()=>gateFront()&&z<=4/metresPerUnit&&cos(jumpHeading())<=-.5+1e-8;
+function gateHud(){
+ const front=gateFront()&&!leap&&!passage&&z<=.5+1/metresPerUnit;
+ if(front)room.gateSince??=clock;else room.gateSince=null;
+ const crossing=!!leap?.gate||!leap&&gateAhead(),ready=front||crossing;
+ if(room.ready!==ready||room.crossing!==crossing){
+  room.ready=ready;room.crossing=crossing;
+  $('jump').className=ready?'float ready':'float';
+  controlLabel('jump',crossing?'개찰구 넘기':'점프')
+ }
+ show('gateTip',front&&clock-room.gateSince>=3-1e-8);
+ if(room.atGate!==front){room.atGate=front;metroGuide()}
+}
+function metroGuide(){
+ const hint=room.area==='stairs'?'계단을 내려가요':onPlatform()?
+  (room.done===3?'열차를 구경했어요. 출구로 돌아가요':'노란 선 안쪽에서 열차를 구경해요'):
+  room.atGate?'점프로 개찰구를 넘어가요':room.throughGate?
+  (z>-.5||cos(yaw)<0?'가운데 나가는 곳으로 걸어 나가요':room.lines[0]+'호선 타는 곳 계단으로 걸어가요'):
+  room.done&1?'나가는 곳에서 올라가요':'초록 화살표 앞에서 점프해요';
+ $('quest').innerHTML=icon('pin')+'<div><b>'+room.name+'</b>'+hint+'</div>'
+}
 function metroHud(){
- let stairs=room.area==='stairs';
- show('exitRoom',!stairs);
- $('quest').innerHTML=icon('pin')+'<div><b>'+room.name+'</b>'+
-  (stairs?'계단을 내려가요':room.done===3?'열차를 구경했어요. 출구로 돌아가요':onPlatform()?'노란 선 안쪽에서 열차를 구경해요':room.throughGate?room.lines[0]+'호선 타는 곳 계단으로 가요':'초록 화살표 앞에서 개찰구를 통과해요')+'</div>'
+ show('exitRoom',room.area!=='stairs');
+ room.ready=null;gateHud();metroGuide()
 }
 function metroLimits(){
- return onPlatform()?[7.23,-1.134,1.49]:room.throughGate?[4.51,-3.48,-.5]:[4.51,.5,3.47]
+ return onPlatform()?[7.23,-1.134,1.49]:[4.51,room.throughGate?-3.48:.5,3.47]
 }
 function metroBounds(u,v,cam){
  if(cam)return abs(u)<(onPlatform()?7.36:4.68)&&abs(v)<(onPlatform()?1.68:3.67);
+ // 승강장 쪽에서만 가운데 출구를 열고, 반대편에 닿으면 다시 입장 경계를 적용한다.
+ if(!onPlatform()&&room.throughGate&&abs(v)<.5&&abs(u)>exitLane)return false;
  let [w,lo,hi]=metroLimits();return abs(u)<=w&&v>=lo&&v<=hi
 }
 function metroSites(){
  if(room.area==='stairs')return [];
  if(onPlatform())return [room.sites[1],roomExit];
- return room.throughGate?[['내려가기',0,-3.31],roomExit]:[room.sites[0],roomExit]
+ return [room.throughGate?platformStairs:room.sites[0],roomExit]
 }
 function closestTrainDoor(){return clamp(Math.round(x/3),-2,2)*3}
 function metroNear(){
  if(room.area==='stairs')return;
  if(onPlatform()&&z<-.39&&abs(x-closestTrainDoor())<.95)return room.sites[1];
- if(!onPlatform()&&!room.throughGate&&z<1.29&&abs(x)<3.22)return room.sites[0];
- if(room.throughGate&&!onPlatform()&&z<-2.65&&abs(x)<.78)return metroSites()[0];
  if(siteDistance(roomExit)<.69)return roomExit
 }
+function jumpGate(){
+ // 화단처럼 착지 지점을 보조한다. 스틱은 놓지 않고 공중에서 좌우로 조정할 수 있다.
+ room.lane=clamp(Math.round(x/.7),-4,4);room.rotation=0;
+ leap={gate:true,start:clock,x,z,offset:0};
+ destination=null;hop=jumpTime;ear=1;idle=0;faceA=PI;
+ pitch=-.22;show('context',false);gateHud();sound(460,.28,.04,870)
+}
+function gateFlight(dt){
+ const j=leap,t=clamp((clock-j.start)/jumpTime);
+ const dx=j.aim?clamp((j.aim.x-x)*3,-1,1):hypot(mx,my)>.13?sin(stickHeading(dt)):0;
+ j.offset=clamp(j.offset+dx*dt*runRate*.65,-1,1);
+ x=clamp(mix(j.x,room.lane*.7,smooth(t))+j.offset,-3.2,3.2);
+ z=mix(j.z,-.94,smooth(t));hop=jumpTime*(1-t);
+ // 실내 기본 점프 높이 .28에 .62를 더해 높이 .54의 본체를 넘는다.
+ y=.62*jumpArc();room.rotation=tau/3*smooth((t-.18)/.68);
+ yaw=angle(yaw,0,clamp(dt*6));followX=x;followZ=z;
+ if(t<1)return;
+ leap=null;y=hop=0;room.throughGate=true;room.rotation=0;
+ yaw=atan2(-x,2.49);faceA=PI-yaw;velocityHeading=0;
+ if(!hypot(mx,my))drive=speed=0;
+ if(j.aim)goTo(j.aim,false);
+ land();sound(1244,.28,.055);sound(932,.38,.022);
+ reveal('inside',0);completeIndoor(0,0);save()
+}
 function startDescent(platform){
+ resetButtons();
  stopWalk();room.pan=0;room.name=platform?room.stationName+' · '+room.lines[0]+'호선 타는 곳':room.label;
  passage={motion:'stairs',t:clock,platform,step:-1};
  show('veil',false);$('veil').style.opacity='0';show('context',false);
@@ -4067,37 +4390,30 @@ function startDescent(platform){
  if(audio&&wind)wind.setTargetAtTime(.009,audio.currentTime,.39)
 }
 function metroAction(s){
- if(s===roomExit)return passageTo(null);
- if(passage||hop)return;
+ if(s===roomExit)return metroExit();
+ if(passage||hop||!onPlatform())return;
  stopWalk();ear=1;
+ let u=closestTrainDoor();
+ yaw=atan2(u-x,z+1.85);faceA=PI-yaw;pitch=-.095;
+ goTo({x:u,z:-.98},false);manual=1.2;room.look=true;
+ if(room.open<.95)toast('문이 열릴 때까지 잠깐 기다려요')
+}
+function metroExit(){
  if(onPlatform()){
-  let u=closestTrainDoor();
-  yaw=atan2(u-x,z+1.85);faceA=PI-yaw;pitch=-.095;
-  goTo({x:u,z:-.98},false);manual=1.2;room.look=true;
-  if(room.open<.95)toast('문이 열릴 때까지 잠깐 기다려요')
- }else if(room.throughGate)startDescent(true);
- else{
-  room.lane=clamp(Math.round(x/.7),-4,4);
-  passage={motion:'gate',t:clock,u:x,v:z,phase};room.rotation=0;
-  yaw=0;faceA=PI;pitch=-.17;
-  show('context',false);sound(1244,.28,.055);sound(932,.38,.022)
- }
+  passageTo(null);if(passage)passage.toHall=true
+ }else if(room.throughGate){
+  goTo({x:roomExit[1],z:roomExit[2]},false);
+  if(destination)destination.exit=true
+ }else passageTo(null)
+}
+function returnHall(){
+ resetButtons();stopWalk();boom=null;room.throughGate=true;
+ room.name=room.stationName+' 대합실';room.look=false;
+ x=followX=0;z=followZ=-3.08;y=0;yaw=PI;faceA=0;pitch=-.18;
+ roomExit[1]=0;roomExit[2]=3.39;metroBuild('hall');updateHud();save()
 }
 function metroMotion(){
  let m=passage,age=clock-m.t;
- if(m.motion==='gate'){
-  let t=clamp(age/.88);
-  x=mix(m.u,room.lane*.7,smooth(t/.3));z=mix(m.v,-.94,smooth(t));
-  room.rotation=tau/3*smooth((t-.12)/.65);
-  phase=m.phase+8*t;speed=.68;
-  if(t>=1){
-   passage=null;room.throughGate=true;room.rotation=0;speed=0;
-   yaw=atan2(-x,2.49);faceA=PI-yaw;
-   roomExit[1]=1.49;roomExit[2]=-3.31;
-   reveal('inside',0);completeIndoor(0,0);updateHud();save()
-  }
-  return
- }
  let t=clamp(age/1.84),n=clamp((3.43*t-.32)/.154,0,18);
  z=.32-t*3.43;y=(18-n)*.074+.018*abs(sin(n*PI));speed=.76;phase=t*PI*10;
  let step=Math.floor(t*12);
@@ -4107,7 +4423,7 @@ function metroMotion(){
   m.step=step
  }
  if(t<1)return;
- passage=null;stopWalk();room.started=clock;
+ resetButtons();passage=null;stopWalk();room.started=clock;
  x=m.platform?-1.37:0;y=0;z=m.platform?.245:2.37;
  yaw=m.platform?.68:0;pitch=m.platform?-.054:-.165;faceA=PI-yaw;
  roomExit[1]=m.platform?-3:0;roomExit[2]=m.platform?1.42:3.39;
@@ -4125,8 +4441,20 @@ function metroSound(){
  room.beat=beat+1;nextTune=clock+(beat===5||beat===6?.24:1.32)
 }
 function metroStep(dt){
+ const walking=!leap,leaving=destination?.exit;
  travel(dt);
- if(!onPlatform())return;
+ if(!onPlatform()){
+  if(passage)return;
+  if(room.throughGate&&z>=.5){
+   room.throughGate=false;room.rotation=0;metroGuide();save()
+  }
+  if(leaving&&!destination&&siteDistance(roomExit)<.1)return passageTo(null);
+  if(room.throughGate&&walking){
+   let outward=cos(yaw)<0||z>-.5;
+   if(outward!==room.outward){room.outward=outward;metroGuide()}
+  }
+  gateHud();return
+ }
  if(room.look){
   if(gesture||stickId!=null||destination&&destination.z!==-.98)room.look=false;
   else{
@@ -4751,6 +5079,7 @@ function passageTo(target){
  passage={target,t:clock};show('veil');show('context',false);sound(330,.45,.035,660)
 }
 function changePlace(r){
+ resetButtons();
  prints.length=0;stride=0;boom=null;
  jumpQueued=false;fall=null;stopWalk();landing=scan=burst=gesture=goalLabel=insideJump=null;follow=manual=hop=0;
  pulse=-10;sniffUntil=purrUntil=nextTune=0;toast('');
@@ -4772,8 +5101,17 @@ function fadeStep(){
  if(passage.motion)return metroMotion();
  let t=(clock-passage.t)/(passage.target?.id===0?.2:.54);
  $('veil').style.opacity=String(clamp(1-abs(2*t-1)));
- if(t>=.5&&!passage.changed){passage.changed=true;changePlace(passage.target);if(passage.motion)return}
+ if(t>=.5&&!passage.changed){
+  passage.changed=true;
+  if(passage.toHall)returnHall();else changePlace(passage.target);
+  if(passage.motion)return
+ }
  if(t>=1){if(room)room.started=clock;passage=null;show('veil',false)}
+}
+const climbSite=s=>s&&/점프|오르기|다음 책장/.test(s[0]);
+function indoorJumpLabel(s){
+ const climb=climbSite(s);
+ controlLabel('jump',climb?'오르기':'점프',climb?s[0]:'점프')
 }
 function indoorHud(){
  for(let k of ['purpose','reward','senseTip','progressLine','purrTip','backWalk','sniffResult'])show(k,false);
@@ -4782,13 +5120,13 @@ function indoorHud(){
  let tasks=[[],['중앙 분수에서 물줄기를 깨워요','유리창 옆에서 나비를 불러요'],['금빛 종을 울려요','계단 위 왕관에 앉아요'],['은빛 문 앞에서 전망층으로 올라가요','전망층 유리 바닥을 내려다봐요'],['빵집 뒤편에서 오븐을 열어요','진열대에 올라 빵 냄새를 맡아요'],['사서 고양이에게 인사해요','책장을 올라가 책갈피를 펼쳐요'],['의자와 탁자를 딛고 찻잔을 구경해요','창가에서 낮잠을 자요'],['옆 수조에 거품을 만들어요','큰 수조에서 물고기를 찾아요'],['빨간 공을 밀어요','노란 오리의 태엽을 감아요'],['객석 옆에서 팝콘 냄새를 맡아요','스크린 앞에서 그림자 놀이를 해요'],['분홍 꽃 옆에서 꽃잎을 날려요','커다란 화분 뒤에 숨어요'],['펼쳐진 책의 다음 장을 넘겨요','위층 독자에게 조용히 인사해요']];
  let task=room.done===3?'두 가지를 다 해봤어요. 출구로 돌아가요':tasks[room.id][room.done&1];
  $('quest').innerHTML=icon('pin')+'<div><b>'+room.name+(room.upper?' · 전망층':'')+'</b>'+task+'</div>';
- $('act').className='accent';$('act').innerHTML=icon('sense')+'냄새 맡기';$('act').setAttribute('aria-label','냄새 맡기');
- $('jump').className='float';$('jump').innerHTML=icon('jump')+'점프';
- if(!room.id)metroHud()
+ $('act').className='accent';controlLabel('act','냄새 맡기');
+ if(room.id){$('jump').className='float';indoorJumpLabel(nearSite())}
+ else metroHud()
 }
 $('exitRoom').onclick=()=>{
  if(!canWalk()||hop||!room)return;
- if(!room.id)return passageTo(null);
+ if(!room.id)return metroExit();
  if(room.upper){
   let lobby=roomSites()[0];
   if(siteDistance(lobby)<.82)return interact(lobby);
@@ -4808,7 +5146,7 @@ function underpass(from){
  const exits=metroDoors.filter(d=>d.under&&d!==from);
  modal('아시아공원 지하보도','연결 통로를 따라 나갈 곳을 골라요.',[...exits.map(d=>[
   (d.dz<0?'북쪽':'남쪽')+' 보도 · '+Math.round(hypot(d.dx-x,d.dz-z)*4)+'m',()=>{
-   stopWalk();support=null;y=0;followX=x=d.dx;followZ=z=d.dz;
+   resetButtons();stopWalk();support=null;y=0;followX=x=d.dx;followZ=z=d.dz;
    faceA=d.a;yaw=PI-faceA;updateHud();save()
   }]),['닫기']])
 }
@@ -4974,7 +5312,7 @@ function interact(s){
  sound(room.hz,.4,.048,room.hz*(i+1.5));
  if(id===3&&i===0){
   sound(room.upper?880:220,.93,.04,room.upper?220:880);
-  room.upper=!room.upper;room.started=clock;room.pan=0;pitch=-.32;
+  resetButtons();room.upper=!room.upper;room.started=clock;room.pan=0;pitch=-.32;
   x=0;z=-1.85;y=0;yaw=PI;faceA=0;buildRoom();updateHud();save();
   if(room.upper&&!room.chain)triggerChain()
   toast(room.upper?'전망층 · 발밑에 도시가 보여요':'로비에 도착했어요')
@@ -5059,6 +5397,7 @@ function roomClear(a,b){
 }
 function roomPath(end){
  let nodes=[{x,z,d:0},{...end,d:Infinity}];
+ if(room.area==='hall'&&room.throughGate)for(let v of [-.56,.56])nodes.push({x:0,z:v,d:Infinity});
  if(room.annex)for(let t of [1.87,2.31,3.09]){
   let u=t*room.annex[0];
   if(onPath(u,-1.27))nodes.push({x:u,z:-1.27,d:Infinity})
@@ -5098,7 +5437,7 @@ function roomStep(dt){
   y=mix(y,support?.h??floorAt(z)+(cushion?(room.id===2?.13:.096):0),min(1,dt*22))
  }
  if(!insideJump&&!leap){
-  let s=nearSite();
+  let s=nearSite();indoorJumpLabel(s);
   if(s&&s!==roomExit){
    let i=roomSites()[0][0]===s[0]?0:1;
    reveal('inside',room.id*2+i);
@@ -5364,6 +5703,7 @@ function architecture(id,trim){
 function roomLights(){
  let {id,annex}=room;
  for(let [i,s] of roomSites().entries()){
+  if(room.area==='hall'&&s!==roomExit)continue;
   let [,u,v]=s,h=floorAt(v,u)+.023;
   if(s!==roomExit&&room.level&&i===(id===6?0:1))h+=.21*room.level;
   if(id===2&&i===1)h+=.142;
@@ -5829,7 +6169,7 @@ function playfulCat(){
  let front=n=>[x+n*sin(a),z+n*cos(a)];
  if(id===0){
   let [p,q]=front(.97-.53*smooth(k*2));
-  shadow(p,q,a,kittenShape);cat(p,.008,q,a+PI,coat===1?0:1,false,.55*(1-k),smooth(k*2-1),0,true)
+  shadow(p,q,a,kittenShape);cat(p,.008,q,a+PI,(saved.classic??coat)===1?0:1,false,.55*(1-k),smooth(k*2-1),0,true)
  }
  if(id===0||id===1||id===10){
   let side=id===0?-.53:.46,[p,q]=front(id===0?.64:-.39);
@@ -5931,10 +6271,10 @@ function tick(dt){
  if(jumpQueued&&mode==='walk'&&!leap&&!hop&&!insideJump&&!fall&&!celebration)$('jump').onclick();
  if(celebration){
   celebration.age+=dt;
-  if(celebration.age>=(celebration.count===20?4.4:celebration.count===5?1.65:2.85))resumeWalk();
+  if(celebration.age>=3-1e-8)resumeWalk();
   return
  }
- clock+=dt;ear=max(0,ear-dt*2.2);
+ clock+=dt;ear=max(0,ear-dt*2.2);recordStep(dt);
  if(purposeEnd===null&&clock-missionStart>=6-1e-8)dismissPurpose();
  if(!$('reward').hidden&&clock-rewardStart>=1.75)show('reward',false);
  if(holdUntil&&(clock>=holdUntil-1e-8||mode!=='walk'||passage))hideHold();
@@ -5965,7 +6305,7 @@ function tick(dt){
 function loop(t){
  requestAnimationFrame(loop);
  if(W<=H||document.hidden||photo){last=t;return}
- if(dressing){if(t-last>=33){spinTime+=min(.1,(t-last)/1000);last=t;render()}return}
+ if(dressing){if(t-last>=33){spinTime+=min(.5,(t-last)/1000);last=t;render()}return}
  if(!$('dialog').hidden){
   if(timeFade){fadeLighting(clamp((t-last)/1000,0,.25));render()}
   last=t;return
@@ -6053,6 +6393,13 @@ function prepare(){
  progress(5,'산책 준비 완료');render();
  requestAnimationFrame(()=>{show('load',false);requestAnimationFrame(loop)})
 };
+// iOS Safari는 다른 손가락이 화면을 누르는 중이면 두 번째 탭에 click을 보내지 않는다(조이스틱·길게 눌러 이동 중 점프 불가 원인).
+// 점프·행동 버튼은 pointerdown에서 즉시 실행하고, 뒤따르는 실제 click은 중복이므로 무시한다.
+for(const id of ['jump','act']){
+ const b=$(id),run=b.onclick;let down=-1e9;
+ b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;down=performance.now();run.call(b)});
+ b.onclick=e=>{if(e&&e.isTrusted&&performance.now()-down<700)return;run.call(b)}
+}
 atlas.onerror=wideMap.onerror=()=>{$('load').textContent='지도를 열 수 없어요. 새로고침해 주세요.'};
 wideMap.src=regionMap;atlas.src=terrain;
 </script>
