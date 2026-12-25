@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="송파냥">
+<meta name="apple-mobile-web-app-title" content="잠실냥">
 <meta name="theme-color" content="#fffbed">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>송파냥 산책 · 석촌호수의 봄</title>
+<title>잠실냥 산책 · 석촌호수의 봄</title>
 <meta name="claude:search" content="잠실 석촌호수를 배경으로 한 3D 고양이 산책 게임. 고양이를 골라 걷고, 이웃 고양이를 만나고, 아지트를 꾸민 뒤 높은 곳에서 동네를 봅니다. 핸드폰 가로 화면용입니다.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -347,7 +347,7 @@ html,body,#scene,#fx,main,#portrait,#load{height:100dvh}
 <main id="ui">
 <div id="brand" class="float"></div>
 <section id="title" class="sheet right">
-<h1 id="heading">송파냥 산책</h1>
+<h1 id="heading">잠실냥 산책</h1>
 <div id="profiles">
 <div id="catSlots"></div>
 <small id="deleteTip">고양이를 길게 누르면 삭제할 수 있어요</small>
@@ -368,7 +368,7 @@ html,body,#scene,#fx,main,#portrait,#load{height:100dvh}
 </div>
 <small class="localNote">이 기기 브라우저 안에만 저장돼요(링크·설치 앱마다 따로)</small>
 </section>
-<small id="titleCredit">비공식 프로젝트 · Map data © OpenStreetMap contributors · 빌드 v0.15.4 (2026-12-21)</small>
+<small id="titleCredit">비공식 프로젝트 · Map data © OpenStreetMap contributors · 빌드 v0.15.5 (2026-12-21)</small>
 <div id="hud" hidden>
 <div id="holdGuide" hidden role="status"><svg viewBox="0 0 52 48" aria-hidden="true"><circle cx="20" cy="16" r="13" pathLength="100"/><path d="M16 28V15a4 4 0 0 1 8 0v9q3-4 7 0q4-3 7 1q8-1 7 8l-4 12H23L10 32q-2-7 6-4Z"/></svg>바닥을 길게 눌러 보세요</div>
 <button id="context" hidden></button><div id="chip" hidden role="status"></div>
@@ -438,13 +438,16 @@ uniform vec3 eye,right,up,front,tint0,tint1,tint2,tint3,tint4;
 uniform vec4 proj;
 uniform float nearZ,mirror;
 uniform vec2 railMotion;
+uniform vec3 sunDir;
+uniform float dusk,night,time;
+varying vec3 normal;
 varying vec3 col,pos;
 varying float k,depth,storey;
 void main(){
  vec3 q=p;
  // 차체와 양쪽 문짝은 정점 버퍼를 다시 만들지 않고 이동한다.
  // 30~38은 열차, 42~50은 스크린도어. 각 세 재질의 순서는 왼쪽·고정·오른쪽이다.
- if(kind>=30.){
+ if(kind>=30.&&kind<51.){
   if(kind<40.)q.x+=railMotion.x;
   q.x+=(mod(kind,3.)-1.)*railMotion.y;
  }
@@ -452,37 +455,85 @@ void main(){
   q.xz=q.xz*plant.z+plant.xy;
   q.y=q.y*plant.z+plant.w;
  }
+ // 잎의 끝에만 변위를 주고, 같은 가지에서는 위상을 공유한다.
+ if(kind==6.||(kind>=1835008.&&kind<2097152.)){
+  float weight=smoothstep(.6,3.2,p.y);
+  float breeze=sin(time*1.46+q.x*.68+q.z*.46)+.38*sin(time*2.41+q.z*1.41);
+  q.xz+=vec2(.036,.017)*weight*breeze;
+ }
  pos=q;
  q.y=q.y*(1.-2.*mirror)-1.08*mirror;
  vec3 v=q-eye;
  float z=dot(front,v);
  gl_Position=vec4(dot(right,v)*proj.x+proj.z*z,dot(up,v)*proj.y+proj.w*z,z*(1.+2.*nearZ/2600.)-2.*nearZ,z);
  depth=z;col=c*(plant.z>0.?.83+.21*plant.z:1.);k=kind;
- storey=0.;
+ storey=0.;normal=vec3(0.);
+ // 곡면의 단위 법선을 각 성분 6비트로 재질과 함께 보낸다.
+ if(kind>=262144.){
+  vec3 xyz=mod(floor(kind/vec3(4096.,64.,1.)),64.)-31.5;
+  normal=normalize(xyz);
+  float tag=floor(kind/262144.);
+  if(tag==2.)col*=tint0;
+  if(tag==3.)col*=tint1;
+  if(tag==4.)col*=tint2;
+  if(tag==5.)col*=tint3;
+  if(tag==6.)col*=tint4;
+  k=0.;
+  if(tag==7.)k=6.;
+  if(tag==10.)k=.25;
+  if((tag>=2.&&tag<=4.)||tag==8.)k=.4;
+  if(tag==5.||tag==6.||tag==9.)k=.45;
+ }
  // 외벽은 음수 256단위 상위 블록에 높이당 층수를 담는다. 고양이 색상 번호와 분리한다.
  if(kind<=-256.){
   storey=floor(-kind/256.)/256.;
+  float az=floor(col.r*.5);
+  col.r-=az*2.;
+  float a=(az-1.)*.024543693;
+  normal=vec3(cos(a),0.,sin(a));
   k=-mod(-kind,256.);
  }else if(kind<=-81.){
   col*=kind==-81.?tint0:kind==-82.?tint1:kind==-83.?tint2:kind==-84.?tint3:tint4;
   k=kind>=-83.?.4:0.;
  }
 }`));
-gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`
+const towerLighting=`
+void towerGlass(vec3 pos,inout vec3 c,inout vec3 glow){
+  vec2 p=(pos.xz-vec2(103.,-21.));
+  vec2 n=normalize(p*p*p);
+  float f=dot(n,vec2(-.84,.46));
+  float stripe=abs(fract(pos.y*.886)-.5);
+  c=mix(vec3(.218,.424,.546),vec3(.771,.902,.951),.25+.45*f+.0029*pos.y);
+  c+=vec3(.13,.112,.075)*pow(abs(sin(atan(p.y,p.x)*4.)),32.)*(1.-night);
+  c+=.15*smoothstep(.43,.49,stripe)+.26*pow(max(f,0.),18.);
+  c=mix(c,vec3(.94,.957,1.),smoothstep(121.,138.,pos.y)*.76);
+  glow=mix(vec3(.12,.57,.96),vec3(1.,.74,.41),smoothstep(96.,119.,pos.y))*
+    (.17+.43*smoothstep(.39,.45,stripe)+.76*smoothstep(112.,133.,pos.y)+.7*pow(abs(sin(atan(p.y,p.x)*4.)),24.));
+  c+=dusk*vec3(.38,.12,.026)*pow(max(f,0.),9.);
+}
+`;
+const fragmentSource=`
 precision highp float;
-varying vec3 col,pos;
-varying float k,depth,storey;
+varying vec3 pos;
+varying float depth;
+#ifndef TERRAIN
+varying vec3 col;
+varying float k,storey;
+#endif
 uniform sampler2D atlas,region,walls,grain,reflection,signs,outdoors;
 uniform vec4 stairCut,subject,lamps;
-uniform float indoor,time,dusk,haze,night,reflectReady;
+uniform float finishFX,indoor,time,dusk,haze,night,reflectReady;
 uniform vec2 viewport;
-uniform vec3 eye;
+uniform vec3 eye,sunDir;
+#ifndef TERRAIN
+varying vec3 normal;
+#endif
 float noise(vec2 p){return texture2D(grain,p).r;}
 vec3 atmosphere(vec3 ray){
  float h=ray.y;
- vec3 sky=mix(vec3(.99,.943,.822),vec3(.29,.654,.928),smoothstep(-.055,.51,h));
+ vec3 sky=mix(vec3(1.,.941,.815),vec3(.245,.591,.859),smoothstep(-.055,.51,h));
  float sun=distance(ray,normalize(vec3(-.46,-.122,-1.)));
- vec3 evening=mix(vec3(1.,.685,.414),vec3(.24,.45,.79),smoothstep(-.16,.34,h));
+ vec3 evening=mix(vec3(1.,.647,.408),vec3(.31,.37,.68),smoothstep(-.16,.34,h));
  evening+=vec3(.32,.23,.092)*exp(-sun*5.);
  sky=mix(sky,evening,dusk);
  if(h>-.19){
@@ -491,6 +542,8 @@ vec3 atmosphere(vec3 ray){
   sky=mix(sky,mix(vec3(1.,.992,.97),vec3(1.,.774,.686),dusk),smoothstep(.51,.74,clouds)*smoothstep(-.17,.08,h)*.76);
  }
  sky=mix(sky,vec3(1.,.975,.79),dusk*(1.-smoothstep(.032,.035,sun)));
+ float daySun=distance(ray,normalize(vec3(-.56,.81,-.36)));
+ sky+=vec3(1.,.85,.59)*(1.-dusk)*(.34*exp(-daySun*4.)+.73*(1.-smoothstep(.032,.044,daySun)));
  float a=atan(ray.x,-ray.z)*12.;
  float ridge=h+.155+.018*sin(a*1.7)+.012*sin(4.*a)+.039*sin(a*.73)+.005*sin(8.6*a);
  sky=mix(sky,mix(vec3(.63,.76,.81),vec3(.423,.535,.71),dusk),.69*(1.-smoothstep(-.006,.0,ridge)));
@@ -503,13 +556,17 @@ vec3 atmosphere(vec3 ray){
 vec3 water(vec3 ray){
  vec2 uv=pos.xz*vec2(.027,.14);
  float t=time*.045;
- float wave=noise(uv*.55+vec2(t*.22,t))+noise(uv*1.46-vec2(t,t*.61))-1.;
+ float wave=noise(uv*.45+vec2(t*.22,t))+noise(uv*.91-vec2(t,t*.61))-1.;
+ vec4 ripple=texture2D(grain,uv*1.92+vec2(t*.74,-t*.69));
+ vec2 slope=(ripple.gb-.5)*vec2(.13,.31)+wave*vec2(.06,.11);
+ vec3 N=normalize(vec3(slope.x,1.,slope.y));
+ float shine=pow(clamp(dot(reflect(ray,N),normalize(sunDir)),0.,1.),72.);
  vec2 screen=gl_FragCoord.xy/viewport;
- vec3 reflected=texture2D(reflection,clamp(screen+vec2(.002,.007)*wave,.003,.997)).rgb;
+ vec3 reflected=texture2D(reflection,clamp(screen+vec2(.003,.009)*wave+.018*slope,.003,.997)).rgb;
  if(reflectReady<.5)reflected=vec3(.21,.51,.69)*(1.-.76*night);
- float grazing=pow(1.-abs(ray.y),3.);
+ float grazing=pow(1.-min(1.,abs(dot(ray,N))),3.);
  vec3 deep=mix(vec3(.12,.518,.573),vec3(.04,.307,.472),dusk);
- vec3 c=mix(deep,reflected,.19+.28*grazing);
+ vec3 c=mix(deep,reflected,.24+.42*grazing);
  float sun=exp(-abs(ray.x+.42+wave*.14)*10.)*dusk;
  if(eye.y>12.){
   wave=noise(pos.xz*vec2(.001,.006)+t*.12)-.5;
@@ -521,10 +578,14 @@ vec3 water(vec3 ray){
  c*=1.-night*.25*smoothstep(15.,80.,eye.y);
  c+=vec3(.27,.33,.34)*smoothstep(.52,.69,wave)*(1.-night)*(1.-dusk);
  c+=sun*vec3(.51,.27,.092)*(.69+wave);
+ c+=shine*mix(vec3(.49,.355,.217),vec3(.16,.22,.315),night)*(.61+.39*ripple.a);
+ c+=vec3(.045,.067,.079)*slope.y;
  return c+wave*.067+smoothstep(.57,.77,wave)*(.08+.23*sun);
 }
+${towerLighting}
 void main(){
  vec3 ray=normalize(pos-eye);
+#ifndef TERRAIN
  // 정적 장면만 시야선 가까이에서 망점으로 투명하게 만든다.
  if(subject.w>.5&&depth<2.&&abs(k-2.)>.5&&pos.y>subject.y-.13){
   vec3 axis=subject.xyz-eye;
@@ -593,16 +654,20 @@ void main(){
   if(r>1.)discard;
   gl_FragColor=vec4(mix(vec3(1.,.89,.61),vec3(.59,1.,.95),col.z),.16*(1.-r)+.58*ring);return;
  }
- if(k>2.5&&k<3.5){gl_FragColor=vec4(atmosphere(ray),1.);return;}
+
  if(k>3.5&&k<4.5){
   float r=dot(col.xy,col.xy);
-  gl_FragColor=vec4(.105,.085,.128,col.z*(1.-smoothstep(.03,1.,r)));return;
+  if(col.z<0.){
+   gl_FragColor=vec4(1.,.685,.32,-col.z*night*(exp(-5.*r)-.00674));return;
+  }
+  gl_FragColor=vec4(.075,.088,.15,col.z*(1.-smoothstep(.015,1.,r))*(1.-night*.32));return;
  }
  vec3 c=col,glow=vec3(0.);bool wet=false;
- if(k>.5&&k<1.5){
-  gl_FragColor=vec4(water(ray),.72+.26*smoothstep(.0,8.,depth));return;
- }
- if(k>1.5&&k<2.5){
+#else
+ vec3 c=vec3(1.),glow=vec3(0.);bool wet=false;
+ const float k=2.;
+ vec3 micro=vec3(0.,1.,0.);
+ {
   vec2 uv=((pos.xz+vec2(640.,336.))*4.+.5)/vec2(4096.,2656.);
   bool mapped=all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));
   vec4 field=texture2D(atlas,uv);
@@ -630,7 +695,7 @@ void main(){
   else if(c.b>c.r+.016&&c.r<.57){
    // 지도에는 도로의 경계만 맡기고 골재와 자국은 실제 차선 방향에 맞춘다.
    c=vec3(.352,.373,.401)+.28*(c.r-.45);
-   if(depth<26.){
+   if(depth<26.&&finishFX>.5){
     vec2 p=pos.xz-vec2(48.,-39.);
     vec2 road=vec2(dot(p,vec2(.848,-.53)),dot(p,vec2(.53,.848)));
     if(abs(road.x)>7.2&&abs(road.y)<8.)road=vec2(dot(p,vec2(.418,.909)),dot(p,vec2(-.909,.418)));
@@ -640,20 +705,41 @@ void main(){
     float rubber=(1.-smoothstep(.023,.112,track))*(.34+.66*noise(road*vec2(.32,.006)));
     c+=fade*(stain*.046-rubber*.055);
     if(depth<5.){
-     float chips=noise(pos.xz*2.35);
+     vec4 grainRock=texture2D(grain,pos.xz*1.89);
+     float chips=grainRock.r;
+     micro=normalize(vec3((grainRock.g-.5)*.41,1.,(grainRock.b-.5)*.41));
      c+=((chips-.5)*.134+.07*smoothstep(.71,.9,chips))*(1.-smoothstep(1.5,5.,depth));
     }
     vec2 pool=vec2(abs(road.x)-6.8,mod(abs(road.y)-16.+3.9,7.8)-3.9);
     glow=vec3(.53,.29,.088)*max(0.,1.-dot(pool,pool)*.13)*step(10.,abs(road.y));
    }
   }else if(depth<24.){
-   if(mapped&&depth<13.){
+   if(mapped&&depth<13.&&finishFX>.5){
     float near=1.-smoothstep(5.,13.,depth);
-    float speck=noise(pos.xz*.82)-.5;
+    vec4 rock=texture2D(grain,pos.xz*.82);
+    float speck=rock.r-.5;
     float wash=noise(pos.xz*.046)-.5;
     float grass=smoothstep(.2,.8,field.g);
     c*=1.+near*mix(.048*speck+.061*wash,.21*speck+.155*wash,grass);
     c+=grass*near*vec3(.023,.042,.012)*wash;
+    if(depth<7.){
+     float fade=1.-smoothstep(2.,7.,depth);
+     vec2 slope=(rock.gb-.5)*mix(.28,.86,grass);
+     if(grass>.01){
+      vec2 tuft=pos.xz*vec2(1.25,.38)+vec2(wash*.06,0.);
+      float blades=texture2D(grain,tuft).a-.5;
+      c+=grass*fade*(vec3(.256,.339,.137)*blades-vec3(.073,.048,.084));
+     }
+     if(field.b>.015&&grass<.99){
+      vec2 tile=pos.xz*vec2(3.5,6.);tile.x+=.5*mod(floor(tile.y),2.);
+      vec2 edge=fract(tile)-.5;
+      vec2 lip=smoothstep(vec2(.415),vec2(.499),abs(edge));
+      float paving=smoothstep(.015,.32,field.b)*(1.-grass);
+      slope+=paving*sign(edge)*lip*.19;
+      c+=fade*paving*(.064*(noise((floor(tile)+.5)/128.)-.5)-.074*max(lip.x,lip.y));
+     }
+     micro=normalize(vec3(slope.x*fade,1.,slope.y*fade));
+    }
    }
    if(field.b>.33&&depth<12.){
     vec2 paving=pos.xz*vec2(3.5,6.);
@@ -690,7 +776,10 @@ void main(){
    float pool=min(distance(pos.xz,lamps.xy),distance(pos.xz,lamps.zw));
    glow+=vec3(.48,.297,.119)*(1.-smoothstep(0.,2.05,pool));
   }
- }else if(k<-.5){
+ }
+#endif
+#ifndef TERRAIN
+ if(k<-.5){
   float band=floor(-k/64.);
   float level=pos.y*storey;
   vec2 uv=vec2(mod(-k,64.)/16.,(band+fract(-level*.125))/4.);
@@ -698,7 +787,12 @@ void main(){
   float light=smoothstep(.055,.186,wall.b-wall.r);
   float sky=smoothstep(-.14,.75,ray.y+.16*fract(-k*.125));
   vec3 sheen=mix(vec3(.71,.78,.82),vec3(.48,.72,.89),sky);
-  wall=mix(wall,sheen,light*(.19+.22*sky)*(1.-night));
+  vec3 reflectionRay=reflect(ray,normal);
+  float fresnel=pow(1.-clamp(abs(dot(ray,normal)),0.,1.),3.);
+  float cloud=noise(reflectionRay.xy*.038+reflectionRay.z*.012+time*.00023);
+  sheen+=vec3(.15,.119,.095)*smoothstep(.48,.75,cloud);
+  sheen=mix(sheen,vec3(.962,.633,.451),dusk*(1.-sky)*.65);
+  wall=mix(wall,sheen,light*(.24+.19*sky+.29*fresnel)*(1.-night));
   if(band==2.){
    // 커튼월의 층간 패널, 세로 알루미늄 바와 하늘 반사
    float strip=abs(fract(level)-.5);
@@ -712,31 +806,34 @@ void main(){
   vec2 cell=vec2(floor(-k)+floor(col.r*19.),floor(level));
   float lit=step(mix(.75,band==1.?.52:(band==2.?.79:.66),night),fract(sin(dot(cell,vec2(12.9898,78.233)))*4375.54));
   c*=mix(wall,vec3(1.28,1.01,.55),lit*light*dusk);glow=(.54+.3*fract(cell.x*.35))*mix(vec3(1.,.52,.19),vec3(1.,.85,.46),fract(cell.x*.61+cell.y*.4))*lit*light;
+  if(finishFX>.5&&night>.01){
+   vec2 win=abs(fract(vec2(-k,level))-.5);
+   glow+=vec3(.35,.184,.065)*lit*(1.-smoothstep(.17,.61,length(win)))*night;
+  }
   if(depth>50.)glow+=vec3(.8,.48,.17)*lit*smoothstep(50.,150.,depth)*.29;
   if(depth<15.){
    vec2 tile=vec2(-k*4.,level*4.);
    vec2 seam=abs(fract(tile)-.5);
    float edge=max(seam.x,seam.y);
-   c+=(1.-light)*(1.-smoothstep(6.,15.,depth))*(.036*(noise(tile*.18)-.5)-.085*smoothstep(.465,.5,edge));
+   float fade=1.-smoothstep(6.,15.,depth);
+   vec4 grit=texture2D(grain,tile*.13);
+   float concrete=.075*(grit.r-.5)+.053*(noise(tile*.012)-.5);
+   float ceramic=.055*(grit.a-.5)-.12*smoothstep(.455,.499,edge)+.036*smoothstep(.41,.45,edge);
+   c+=(1.-light)*fade*(band==0.?concrete:band==1.?ceramic:.42*concrete);
+   c+=vec3(.086,.068,.048)*fade*(1.-light)*(grit.g-.5);
   }
   glow+=vec3(.42,.217,.065)*(1.-smoothstep(.2,4.,pos.y));
   c*=.67+.33*smoothstep(0.,2.8,pos.y);
- }else if(k>4.5&&k<5.5){
-  vec2 p=(pos.xz-vec2(103.,-21.));
-  vec2 n=normalize(p*p*p);
-  float f=dot(n,vec2(-.84,.46));
-  float stripe=abs(fract(pos.y*.886)-.5);
-  c=mix(vec3(.218,.424,.546),vec3(.771,.902,.951),.25+.45*f+.0029*pos.y);
-  c+=vec3(.13,.112,.075)*pow(abs(sin(atan(p.y,p.x)*4.)),32.)*(1.-night);
-  c+=.15*smoothstep(.43,.49,stripe)+.26*pow(max(f,0.),18.);
-  c=mix(c,vec3(.94,.957,1.),smoothstep(121.,138.,pos.y)*.76);
-  glow=mix(vec3(.12,.57,.96),vec3(1.,.74,.41),smoothstep(96.,119.,pos.y))*
-    (.17+.43*smoothstep(.39,.45,stripe)+.76*smoothstep(112.,133.,pos.y)+.7*pow(abs(sin(atan(p.y,p.x)*4.)),24.));
-  c+=dusk*vec3(.38,.12,.026)*pow(max(f,0.),9.);
  }else if(k>5.5&&k<6.5){
   if(depth<50.){
-   vec2 uv=pos.xy+pos.z*vec2(.7,.42);
-   c*=.79+.25*noise(uv*.107)+.19*noise(uv*.59);
+   vec2 uv=pos.xy+pos.z*vec2(.69,.48);
+   float clusters=noise(uv*.074);
+   float leaf=noise(uv*.39);
+   float fleck=smoothstep(.55,.77,.4*clusters+.6*leaf);
+   float near=1.-smoothstep(8.,33.,depth);
+   c*=.85+.23*clusters+near*(.21*leaf+.24*fleck-.11);
+   c+=vec3(.137,.107,.046)*near*fleck*max(0.,normal.y);
+   c+=vec3(.062,.087,.036)*max(0.,-dot(ray,sunDir))*(1.-night);
   }
  }else if(k>15.5){
   // 전경에서만 주요 도로의 양방향 전조등과 후미등을 한 번에 그린다.
@@ -772,6 +869,26 @@ void main(){
  }else if(k>7.5){glow=col*1.55;}else if(k>6.5){
   c=k>7.2?texture2D(outdoors,col.xy).rgb:texture2D(walls,col.xy).rgb;glow=.58*c;
  }
+ if(k>.38&&k<.47){
+  // 캐릭터 전용 곡면광. 조명 경계와 털 끝을 부드럽게 한다.
+  vec3 N=normal*inversesqrt(max(.0001,dot(normal,normal)));
+  float edge=1.-clamp(dot(N,-ray),0.,1.);
+  float rim=edge*edge;
+  float sun=dot(N,sunDir);
+  float lit=.54*smoothstep(-.31,.51,sun)+.46*(.5+.5*sun);
+  float face=.5+.5*N.y;
+  float sunDown=indoor>.5?0.:dusk,moon=indoor>.5?0.:night;
+  if(k<.43){
+   vec3 bounce=mix(vec3(.71,.572,.559),vec3(.955,.974,1.08),face);
+   c=col*(bounce+.235*lit)*mix(vec3(1.),vec3(.802,.828,1.01),moon);
+   c+=vec3(.033,.028,.04)+vec3(.24,.196,.136)*rim*(.33+.67*face);
+   c+=sunDown*vec3(.134,.059,.025)*(lit+rim);
+   if(depth<2.5)c+=.027*(noise((N.xy+N.z*vec2(.51,.93))*vec2(.41,.18))-.5)*(1.-smoothstep(.68,2.5,depth));
+  }else{
+   c=col*(.89+.24*(1.-face))+.072*rim+vec3(.115,.138,.168)*pow(max(0.,N.y),4.);
+  }
+  gl_FragColor=vec4(c,1.);return;
+ }
  if(indoor==1.){
   float lamp=cos(3.927*pos.x)*cos(3.927*pos.z);
   gl_FragColor=vec4(k>7.5?col*1.02:col*(.82+.04*lamp+.07*min(1.,pos.y))+.015,1.);return;
@@ -791,43 +908,193 @@ void main(){
   if(k>7.5&&k<8.5)c=col*1.02;
   gl_FragColor=vec4(c,1.);return;
  }
- // 따뜻한 직사광과 푸른 그늘, 밝은 면의 하이라이트 압축
+#endif
+ // 지면과 곡면, 외벽의 반구 환경광과 시간대별 직사광
  if(!wet){
-  float direct=smoothstep(.33,.82,dot(c,vec3(.24,.62,.14)));
-  vec3 evening=mix(c*vec3(.72,.87,1.07)+vec3(.018,.032,.09),c*vec3(1.15,.96,.74),direct);
-  c=mix(c,evening,dusk);
-  c=mix(c,c*vec3(.58,.6,.78)+glow*1.25,night);
+  bool ground=k>1.5&&k<2.5;
+#ifdef TERRAIN
+  vec3 N=micro;
+#else
+  vec3 N=normal;
+#endif
+  float nl=dot(N,N);
+  float hemi=.5+.5*N.y;
+  float direct=nl>.01?max(0.,dot(N,sunDir)):.49;
+  vec3 ambient=mix(vec3(.56,.505,.48),vec3(.71,.821,.964),hemi);
+  ambient=mix(ambient,mix(vec3(.49,.377,.414),vec3(.675,.699,.875),hemi),dusk);
+  vec3 key=mix(vec3(.409,.351,.238),vec3(.713,.346,.139),dusk);
+  vec3 fill=mix(ambient+key*direct,vec3(.245,.294,.476)+hemi*vec3(.16,.18,.212)+direct*vec3(.254,.29,.32),night);
+  if(ground)fill*=mix(vec3(.958,.918,.848),vec3(1.09,.956,.88),dusk);
+  if(k>6.5)fill=mix(fill,vec3(1.),.32);
+  c=c*fill+glow*(night*1.23+dusk*.14);
  }
- if(k>.38&&k<.42){
-  // 털의 그늘에 차가운 반사광을 남기고 밤에도 선택한 색조를 보존한다.
-  float light=dot(col,vec3(.24,.62,.14));
-  c+=mix(vec3(.045,.047,.071),vec3(.068,.044,.021),smoothstep(.12,.82,light));
-  c+=col*night*vec3(.37,.275,.14);
-  c+=.016*(noise(pos.xz*5.+pos.y*3.)-.5)*(1.-smoothstep(.7,2.8,depth));
+#ifndef TERRAIN
+ if(k==0.&&night>.0)c+=col*vec3(.41,.28,.113)*night*(1.-smoothstep(.55,6.5,depth));
+#endif
+ if(finishFX>.5){
+  vec3 highlights=max(c-.76,vec3(0.));
+  c=(c-highlights+highlights/(1.+highlights*2.8))*1.04-.008;
+  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.972);
  }
- if(k==0.&&night>.0)c+=col*vec3(.62,.39,.14)*night*(1.-smoothstep(.55,6.5,depth));
- c=1.045*c/(.93+.145*c*c);
- float fog=1.-exp(-max(depth-3.,0.)*haze);
+ float fog=1.-exp(-max(depth-2.5,0.)*haze*(1.18+.28*dusk));
  if(dusk>.01&&pos.y>0.)c*=1.-dusk*.14*(1.-smoothstep(0.,30.,pos.y));
  fog=mix(fog,1.,smoothstep(590.,1010.,length(pos.xz-vec2(20.,0.))));
- vec3 mist=mix(vec3(.861,.903,.906),vec3(.675,.773,.91),dusk);
- mist=mix(mist,vec3(.3,.22,.42),night);
+ vec3 mist=mix(vec3(.815,.888,.951),vec3(.924,.712,.665),dusk);
+ mist=mix(mist,vec3(.21,.209,.377),night);
  fog*=1.-night*.32*(1.-smoothstep(460.,870.,depth));
  if(wet)fog=mix(fog*.44,1.,smoothstep(720.,1010.,length(pos.xz)));
  if(depth>550.)mist=mix(mist,atmosphere(ray),smoothstep(550.,880.,depth));
  gl_FragColor=vec4(mix(c,mist,fog),1.);
-}`));
+}`;
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragmentSource));
 gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
 gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
 const plant=gl.getAttribLocation(prog,'plant');
 const U={},att=['p','c','kind'].map(n=>gl.getAttribLocation(prog,n));
-for(let n of ['tint0','tint1','tint2','tint3','tint4','stairCut','lamps','subject','railMotion','eye','right','up','front','proj','nearZ','indoor','reflectReady','night','dusk','time','haze','mirror','viewport','reflection'])U[n]=gl.getUniformLocation(prog,n);
+for(let n of ['sunDir','finishFX','tint0','tint1','tint2','tint3','tint4','stairCut','lamps','subject','railMotion','eye','right','up','front','proj','nearZ','indoor','reflectReady','night','dusk','time','haze','mirror','viewport','reflection'])U[n]=gl.getUniformLocation(prog,n);
+// 하늘에는 discard가 없다. 이미 지면·건물로 가린 픽셀은 구름을 계산하기 전에 깊이 검사에서 걸러진다.
+const skyProgram=gl.createProgram(),skyU={};
+gl.attachShader(skyProgram,shader(gl.VERTEX_SHADER,`
+attribute vec3 p;
+uniform vec3 eye,right,up,front;
+uniform vec4 proj;
+uniform float mirror;
+varying vec3 skyRay;
+void main(){
+ skyRay=p-eye;
+ vec3 v=skyRay; v.y-=mirror*(2.*p.y+1.08);
+ float z=dot(front,v);
+ gl_Position=vec4(dot(right,v)*proj.x+proj.z*z,dot(up,v)*proj.y+proj.w*z,z*.9999998,z);
+}`));
+gl.attachShader(skyProgram,shader(gl.FRAGMENT_SHADER,`
+precision highp float;
+uniform vec3 eye;
+uniform float dusk,night,time;
+uniform sampler2D grain;
+varying vec3 skyRay;
+${fragmentSource.slice(fragmentSource.indexOf('float noise('),fragmentSource.indexOf('vec3 water('))}
+void main(){gl_FragColor=vec4(atmosphere(normalize(skyRay)),1.);}`));
+gl.linkProgram(skyProgram);
+if(!gl.getProgramParameter(skyProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(skyProgram));
+const skyP=gl.getAttribLocation(skyProgram,'p');
+for(let n of ['eye','right','up','front','proj','dusk','night','time','grain','mirror'])skyU[n]=gl.getUniformLocation(skyProgram,n);
+function drawSky(mirror=0){
+ const {X,Y,Z,R,T,F,w,h,shift,shiftY}=cam,[d,n]=lighting();
+ gl.useProgram(skyProgram);
+ gl.uniform3f(skyU.eye,X,Y,Z);gl.uniform3fv(skyU.right,R);gl.uniform3fv(skyU.up,T);gl.uniform3fv(skyU.front,F);
+ gl.uniform4f(skyU.proj,w,h,shift,shiftY);gl.uniform1f(skyU.dusk,d);gl.uniform1f(skyU.night,n);
+ gl.uniform1f(skyU.time,clock);gl.uniform1f(skyU.mirror,mirror);gl.uniform1i(skyU.grain,3);
+ gl.bindBuffer(gl.ARRAY_BUFFER,skyMesh.buf);
+ gl.enableVertexAttribArray(skyP);gl.vertexAttribPointer(skyP,3,gl.FLOAT,false,28,0);
+ gl.drawArrays(gl.TRIANGLES,0,skyMesh.count);
+ gl.useProgram(prog)
+}
+// 전체 화면을 차지하는 지면에는 열차·실내·캐릭터 분기를 컴파일하지 않는다.
+const groundProgram=gl.createProgram(),groundU={};
+gl.attachShader(groundProgram,shader(gl.VERTEX_SHADER,`
+attribute vec3 p;
+uniform vec3 eye,right,up,front;
+uniform vec4 proj;
+uniform float nearZ;
+varying vec3 pos;
+varying float depth;
+void main(){
+ pos=p;
+ vec3 v=p-eye;
+ float z=dot(front,v);depth=z;
+ gl_Position=vec4(dot(right,v)*proj.x+proj.z*z,dot(up,v)*proj.y+proj.w*z,z*(1.+2.*nearZ/2600.)-2.*nearZ,z);
+}`));
+gl.attachShader(groundProgram,shader(gl.FRAGMENT_SHADER,'#define TERRAIN 1\n'+fragmentSource));
+gl.linkProgram(groundProgram);
+if(!gl.getProgramParameter(groundProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(groundProgram));
+const groundP=gl.getAttribLocation(groundProgram,'p');
+for(const key of ['eye','right','up','front','proj','nearZ','dusk','night','time','haze','stairCut','lamps','viewport','sunDir','finishFX','reflectReady','atlas','region','grain','reflection'])
+ groundU[key]=gl.getUniformLocation(groundProgram,key);
+function drawGround(door,a,b){
+ const {X,Y,Z,R,T,F,w,h,shift,shiftY,nearZ,haze}=cam,[d,n]=lighting(),g=groundU;
+ gl.useProgram(groundProgram);
+ gl.uniform3f(g.eye,X,Y,Z);gl.uniform3fv(g.right,R);gl.uniform3fv(g.up,T);gl.uniform3fv(g.front,F);
+ gl.uniform4f(g.proj,w,h,shift,shiftY);gl.uniform1f(g.nearZ,nearZ);
+ gl.uniform1f(g.dusk,d);gl.uniform1f(g.night,n);gl.uniform1f(g.time,clock);gl.uniform1f(g.haze,haze);
+ gl.uniform3f(g.sunDir,...sunlight(d,n));gl.uniform1f(g.finishFX,tier<2?1:0);
+ gl.uniform4f(g.stairCut,door.u,door.v,cos(door.a)/door.s,-sin(door.a)/door.s);
+ gl.uniform4f(g.lamps,a?.u??999,a?.v??999,b?.u??999,b?.v??999);
+ gl.uniform2f(g.viewport,$('scene').width,$('scene').height);
+ gl.uniform1i(g.atlas,0);gl.uniform1i(g.region,1);gl.uniform1i(g.grain,3);
+ gl.uniform1i(g.reflection,reflectionBuffer?4:2);gl.uniform1f(g.reflectReady,reflectionBuffer?1:0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,floorMesh.buf);gl.enableVertexAttribArray(groundP);
+ gl.vertexAttribPointer(groundP,3,gl.FLOAT,false,28,0);
+ gl.drawArrays(gl.TRIANGLES,0,floorMesh.count);
+ gl.useProgram(prog)
+}
+// 물·원경은 지면 안쪽에서 보이지 않는 픽셀을 일찍 버린다. 반사 패스에서도 이 프로그램을 재사용한다.
+const vista=gl.createProgram(),vistaU={};
+gl.attachShader(vista,shader(gl.VERTEX_SHADER,`
+attribute vec3 p,c;
+attribute float kind;
+uniform vec3 eye,right,up,front;
+uniform vec4 proj;
+uniform float nearZ,mirror;
+varying vec3 pos,col;
+varying float k,depth;
+void main(){
+ vec3 q=p;
+ q.y-=mirror*(2.*q.y+1.08);
+ vec3 v=q-eye;
+ float z=dot(front,v);
+ gl_Position=vec4(dot(right,v)*proj.x+proj.z*z,dot(up,v)*proj.y+proj.w*z,z*(1.+2.*nearZ/2600.)-2.*nearZ,z);
+ depth=z;pos=p;col=c;k=kind;
+}`));
+gl.attachShader(vista,shader(gl.FRAGMENT_SHADER,`
+precision highp float;
+varying vec3 pos,col;
+varying float k,depth;
+uniform vec3 eye,sunDir;
+uniform vec2 viewport;
+uniform sampler2D grain,reflection;
+uniform float time,dusk,night,haze,reflectReady,finishFX;
+${fragmentSource.slice(fragmentSource.indexOf('float noise('),fragmentSource.indexOf('void main()'))}
+void main(){
+ if(k>.5&&k<1.5){
+  gl_FragColor=vec4(water(normalize(pos-eye)),.72+.26*smoothstep(.0,8.,depth));return;
+ }
+ vec3 c=col,glow=vec3(0.);
+ if(k>4.5&&k<5.5) towerGlass(pos,c,glow);
+ else if(k>13.5)glow=vec3(.99,.59,.18)*(.6+.33*sin(floor(pos.y*1.14)+floor(pos.x+pos.z)*3.));
+ else if(k>7.5)glow=col*1.55;
+ c*=mix(mix(vec3(.835,.835,.84),vec3(.94,.713,.712),dusk),vec3(.45,.53,.74),night);
+ c+=glow*(1.23*night+.14*dusk);
+ if(finishFX>.5){
+  vec3 hi=max(c-.76,vec3(0.));
+  c=(c-hi+hi/(1.+hi*2.8))*1.04-.008;
+ }
+ float fog=1.-exp(-max(depth-2.5,0.)*haze*(1.18+.28*dusk));
+ vec3 mist=mix(mix(vec3(.815,.888,.951),vec3(.924,.712,.665),dusk),vec3(.21,.209,.377),night);
+ if(depth>550.)mist=mix(mist,atmosphere(normalize(pos-eye)),smoothstep(550.,880.,depth));
+ gl_FragColor=vec4(mix(c,mist,fog*(1.-night*.32)),1.);
+}`));
+gl.linkProgram(vista);
+if(!gl.getProgramParameter(vista,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(vista));
+const vistaAtt=['p','c','kind'].map(n=>gl.getAttribLocation(vista,n));
+for(const key of ['eye','right','up','front','proj','nearZ','mirror','dusk','night','time','haze','sunDir','viewport','reflectReady','finishFX','grain','reflection'])
+ vistaU[key]=gl.getUniformLocation(vista,key);
+function useVista(mirror=0){
+ const {X,Y,Z,R,T,F,w,h,shift,shiftY,nearZ,haze}=cam,[d,n]=lighting(),g=vistaU;
+ gl.useProgram(vista);
+ gl.uniform3f(g.eye,X,Y,Z);gl.uniform3fv(g.right,R);gl.uniform3fv(g.up,T);gl.uniform3fv(g.front,F);
+ gl.uniform4f(g.proj,w,h,shift,shiftY);gl.uniform1f(g.nearZ,nearZ);gl.uniform1f(g.mirror,mirror);
+ gl.uniform1f(g.dusk,d);gl.uniform1f(g.night,n);gl.uniform1f(g.time,clock);gl.uniform1f(g.haze,haze);
+ gl.uniform3f(g.sunDir,...sunlight(d,n));gl.uniform1f(g.finishFX,tier<2?1:0);
+ gl.uniform2f(g.viewport,$('scene').width,$('scene').height);
+ gl.uniform1i(g.grain,3);gl.uniform1i(g.reflection,reflectionBuffer&&!mirror?4:0);
+ gl.uniform1f(g.reflectReady,reflectionBuffer?1:0)
+}
 function upload(data,buf=gl.createBuffer(),dynamic=false){
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,data,dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return {buf,count:data.length/7}
 }
-function draw({buf,count},instances=0){
+function draw({buf,count},instances=0,attributes=att){
  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
- att.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===2?1:3,gl.FLOAT,false,28,i*12)});
+ attributes.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===2?1:3,gl.FLOAT,false,28,i*12)});
  if(instances)instancing.drawArraysInstancedANGLE(gl.TRIANGLES,0,count,instances);
  else gl.drawArrays(gl.TRIANGLES,0,count)
 }
@@ -847,6 +1114,11 @@ function vert(x,y,z,c,v){
  data[used++]=oz+(z*cs-x*sn)*scale;
  data[used++]=c[0]*v;data[used++]=c[1]*v;data[used++]=c[2]*v;data[used++]=c.material??kind
 }
+function normalVertex(x,y,z,c,nx,ny,nz,tag=1){
+ vert(x,y,z,c,1);
+ const k=31.49/(sqrt(nx*nx+ny*ny+nz*nz)||1);
+ data[used-1]=tag*262144+4096*Math.floor(32+(nx*cs+nz*sn)*k)+64*Math.floor(32+ny*k)+Math.floor(32+(nz*cs-nx*sn)*k)
+}
 function tri(a,b,c,h,v=1){
  let r=rgb(h);vert(...a,r,v);vert(...b,r,v);vert(...c,r,v)
 }
@@ -857,6 +1129,27 @@ function box(x,y,z,w,h,d,c,a=0){
  for(let i=0;i<4;i++){let j=(i+1)%4;quad(p[i],p[j],p[j+4],p[i+4],c,[.83,.78,.94,.97][i])}
  quad(...p.slice(4),c);quad(...p.slice(0,4),c,.74)
 }
+// 모서리 네 곳과 위아래 테두리를 한 정점 묶음으로 연결한다.
+let nearProps=false;
+function bevel(x,y,z,w,h,d,color,r=min(w,h,d)*.24){
+ const c=rgb(color),X=w/2-r,Z=d/2-r,H=h/2-r;
+ let last;
+ for(const [dy,dr,ny] of [[-h/2,.43,-1],[-H,1,-.16],[H,1,.16],[h/2,.43,1]]){
+  const ring=[];
+  for(let i=0;i<4;i++)for(let j=0;j<=2;j++){
+   const a=(i+.5*j)*PI/2,u=cos(a),v=sin(a),k=abs(ny)===1?.24:1;
+   ring.push([x+(i===0||i===3?X:-X)+r*dr*u,y+dy,z+(i<2?Z:-Z)+r*dr*v,k*u,ny,k*v])
+  }
+  const add=p=>normalVertex(p[0],p[1],p[2],c,p[3],p[4],p[5]);
+  for(let i=0;i<12;i++){
+   const j=(i+1)%12;
+   if(last)for(let p of [last[i],last[j],ring[i],ring[i],last[j],ring[j]])add(p);
+   if(abs(ny)===1){add([x,y+dy,z,0,ny,0]);add(ring[i]);add(ring[j])}
+  }
+  last=ring
+ }
+}
+function propBox(...args){return nearProps?bevel(...args):box(...args)}
 function cone(x,y,z,r,t,h,c,n=9,d=1){
  let a,b;
  for(let i=0;i<=n;i++){
@@ -875,11 +1168,17 @@ function sphere(n){
  }
  return spheres[n]=arr
 }
-// 타원체 법선을 월드 방향으로 돌려 반구광과 왼쪽 위 햇빛을 정점 색에 굽는다.
+// 타원체의 역축척으로 법선을 보정하고 정점 사이에서 보간한다.
+let smoothTag=0;
+function surfaceTag(c){return c.material!=null?-79-c.material:smoothTag}
 function ball(x,y,z,w,h,d,color,n=7,roll=0){
  const r=rgb(color),s=sin(roll),c=cos(roll),pts=spheres[n]||sphere(n);
  for(let i=0;i<pts.length;i++){
   let p=pts[i],a=p[0]*w,b=p[1]*h;
+  if(smoothTag){
+   const nx=p[0]/max(.0001,w),ny=p[1]/max(.0001,h);
+   normalVertex(x+a*c-b*s,y+b*c+a*s,z+p[2]*d,r,nx*c-ny*s,ny*c+nx*s,p[2]/max(.0001,d),surfaceTag(r));continue
+  }
   let nx=p[0]*c-p[1]*s,ny=p[1]*c+p[0]*s,nz=p[2];
   let sun=max(0,-.52*(nx*cs+nz*sn)+.79*ny-.31*(nz*cs-nx*sn));
   let hemi=.87+.098*ny;
@@ -960,8 +1259,14 @@ for(let i=1;i<cuts.length;i++)for(let j=1;j<cuts.length;j++){
 }
 const floorMesh=seal();
 kind=1;
-for(let a=-8;a<212;a+=4)for(let b=-40;b<132;b+=4)
- quad([a,waterY,b],[a,waterY,b+4],[a+4,waterY,b+4],[a+4,waterY,b],'ffffff');
+const waterBounds=[];
+for(let a=-8;a<212;a+=4)for(let b=-40;b<132;b+=4){
+ let wet=false;
+ for(let i=-1;i<=17&&!wet;i++)for(let j=-1;j<=17;j++)if(landAt(a+i/4,b+j/4)===7){wet=true;break}
+ if(!wet)continue;
+ waterBounds.push([a-.5,waterY-.02,b-.5,a+4.5,waterY+.02,b+4.5]);
+ quad([a,waterY,b],[a,waterY,b+4],[a+4,waterY,b+4],[a+4,waterY,b],'ffffff')
+}
 const lakeMesh=seal();
 kind=3;box(0,200,0,2400,2250,2400,'ffffff');const skyMesh=seal();kind=0;
 // 1m 셀. 0 보행, 1 외벽·물·경계, 2 차도, 3 건널목. 길 찾기와 실제 통행 허가를 분리한다.
@@ -1228,8 +1533,8 @@ function lake(x){let i=clamp(Math.floor(x)-8,0,route.length-2);return mix(route[
 const streetAngle=.559,shopRooms=[4,7,9,5,8,3];
 function signpost(x,z,a){
  local(x,0,z,a);
- box(0,.43,0,.06,.86,.07,'ae7856');box(0,.72,0,.78,.25,.07,'4c9386');
- box(0,.86,0,.84,.036,.105,'ffcd79');
+ propBox(0,.43,0,.06,.86,.07,'ae7856');propBox(0,.72,0,.78,.25,.07,'4c9386');
+ propBox(0,.86,0,.84,.036,.105,'ffcd79');
  for(let s of [-1,1])quad([s*.33,.7,.036],[s*.35,.72,.036],[s*.33,.74,.036],[s*.31,.72,.036],'fff1bd');
  rod([-.15,.72,.045],[.04,.72,.045],.017,'fff9d9'),rod([.02,.79,.045],[.11,.72,.045],.018,'fff9d9'),rod([.02,.65,.045],[.11,.72,.045],.018,'fff9d9');
  local()
@@ -1237,46 +1542,54 @@ function signpost(x,z,a){
 // 순서대로 왕벚나무, 은행나무, 느티나무, 소나무. 원경도 수종별 윤곽을 유지한다.
 function treeModel(species,near){
  const leaves=[
-  ['c47787','ea9ba9','ffbdc5','ffded7'],['768b32','9cad44','bbcb55','d8dc73'],
-  ['315f42','56844d','78a45e','a0c574'],['234b40','386653','54805c','709767']
+  ['be6479','e596a8','ffbec9','ffe5df'],['537737','89a344','b6c455','d4dc7c'],
+  ['264936','457644','75a54f','a5c666'],['1e453e','2e604b','437557','649263']
  ][species];
  const pine=species===3,fan=species===1,bark=pine?'895a43':'725346';
- cone(0,0,0,.123,.063,pine?2.85:1.81,bark,near?7:4);
+ cone(0,0,0,.123,.063,pine?2.85:1.81,bark,near?11:6);
  if(near)for(let i=0;i<3;i++){
   let a=i*tau/3;
   rod([0,.3,0],[.21*sin(a),.015,.21*cos(a)],.041,bark,4)
  }
- const count=pine?4:fan?3:near?7:4;
+ const count=pine?5:fan?4:near?7:5;
  for(let i=0;i<count;i++){
   const top=i===count-1,a=i*2.4;
-  const r=top?0:pine?.37:fan?.13:near?.79-.047*i:.54;
-  const h=pine?1.6+i*.46:fan?1.62+i*.64:1.76+(top?.88:i*.106);
-  const x=r*cos(a),z=r*sin(a),w=pine?.93-i*.117:fan?.46+i*.133:near?.76:.92;
-  const y=pine?.34:fan?.83:species===2?.71:.54;
+  const r=top?0:pine?.32:fan?.19:near?.77-.044*i:.59;
+  const h=pine?1.48+i*.39:fan?1.58+i*.47:1.77+(top?.91:i*.105);
+  const x=r*cos(a),z=r*sin(a),w=pine?.94-i*.124:fan?.46+i*.166:near?.79:.91;
+  const y=pine?.288:fan?.73:species===2?.775:.572;
   if(near||pine)rod([0,min(1.68,max(.75,h-.91)),0],[x,h,z],.056,bark,4);
-  kind=6;
+  smoothTag=7;
   const k=min(3,1+Math.floor(i*3/count));
+  ball(x,h,z,w,y,w*.96,leaves[k],near?10:7);
   if(near){
-   ball(x,h,z,w,y,w*.96,leaves[k],7);
-   for(let j=0;j<5;j++){
-    const b=j*2.4+i,X=x+w*.8*sin(b),Z=z+w*.8*cos(b);
-    ball(X,h+y*.33*sin(j*7),Z,w*.41,y*.63,w*.42,leaves[j%3?k:k-1],4)
+   for(let j=0;j<6;j++){
+    const b=j*2.4+i,m=.31+.104*sin(b*9);
+    const X=x+w*(.78+.08*cos(b*3))*sin(b),Z=z+w*.83*cos(b);
+    const rise=.48*sin(j*7+i);
+    ball(X,h+y*rise,Z,w*m,y*(pine?.61:.52),w*m,leaves[clamp(k+(rise>.31?1:rise<-.23?-1:0),0,3)],6,b*.26);
+    // 수관 표면의 작은 잎·꽃 뭉치가 둥근 덩어리의 외곽선을 끊는다.
+    for(let l=0;l<4;l++){
+     const t=b+l*1.57,r=w*m;
+     const P=[X+r*.89*cos(t),h+y*(rise+.42*sin(2*t)),Z+r*.89*sin(t)];
+     const C=leaves[min(3,k+(l%2))],s=pine?.065:.079;
+     for(let f of [-1,1])normalVertex(P[0]+f*s,P[1]-.018,P[2]-.034*f,rgb(C),sin(t),.36,cos(t),7);
+     normalVertex(P[0]+.056*sin(t),P[1]+s,P[2]+s*cos(t),rgb(C),sin(t),.72,cos(t),7)
+    }
    }
-  }else{
-   ball(x,h,z,w,y,w*.96,leaves[k],5)
   }
-  kind=0
+  smoothTag=0;kind=0
  }
 }
 function bench(x,z,a){
  local(x,0,z,a);
  for(let s of [-1,1]){
-  box(.28*s,.095,0,.038,.19,.17,'42615a');box(.28*s,.22,-.104,.03,.35,.03,'42615a');
-  rod([.28*s,.288,-.1],[.28*s,.288,.072],.016,'42615a',4);
+  propBox(.28*s,.095,0,.038,.19,.17,'42615a');propBox(.28*s,.22,-.104,.03,.35,.03,'42615a');
+  rod([.28*s,.288,-.1],[.28*s,.288,.072],.016,'42615a',nearProps?10:4);
   rod([.28*s,.288,.072],[.28*s,.203,.09],.016,'42615a',4)
  }
- for(let i=0;i<3;i++)box(0,.19,.074*(i-1),.76,.03,.065,'d39759');
- for(let i=0;i<2;i++)box(0,.29+.08*i,-.102,.76,.068,.025,'d39759');
+ for(let i=0;i<3;i++)propBox(0,.19,.074*(i-1),.76,.03,.065,'d39759');
+ for(let i=0;i<2;i++)propBox(0,.29+.08*i,-.102,.76,.068,.025,'d39759');
  local()
 }
 // 송파월드타워의 유리 외벽의 수직선과 갈라진 꼭대기
@@ -1296,6 +1609,14 @@ for(let i=0;i<32;i++){
 }
 kind=0;local();
 const landmarkMeshes=[boundedMesh()];
+local(103,0,-21,.397);
+kind=5;
+for(let i=0;i<32;i+=2)for(let j=0;j<14;j++){
+ const f=j/14,g=(j+1)/14;
+ quad(tower(f,i),tower(g,i),tower(g,i+2),tower(f,i+2),'ffffff')
+}
+kind=0;local();
+const towerLOD=boundedMesh();
 // 놀이섬의 송파월드 성
 for(let [x,z,h,r] of [[46,80,20,2.2],[40,77,13,1.6],[52,77,13,1.6],[40,83,11,1.5],[52,83,11,1.5],[43.4,83,14,1],[48.6,83,14,1]]){
  cone(x,0,z,r,r,h,'ffefd6');cone(x,h,z,r*1.38,0,h*.45,'5c8ece');ball(x,h*1.45,z,.38,.45,.38,'ffd24a');
@@ -1388,18 +1709,31 @@ function person(u,v,a,type,step=0,reaction='',amount=0,far=false){
   for(let f of [-1,1])rod([f*.05,.27,0],[f*.06,.024,f*stride],.032,ink,3);
   local();return
  }
+ smoothTag=1;
+ const segments=quality===2?6:9;
  for(let f of [-1,1]){
   let wave=f>0&&reaction==='wave'?amount:0;
   let clap=reaction==='clap'?amount:0;
-  rod([f*.048,.29-bend,0],[f*.06,.03,f*stride],.034,ink);
-  box(f*.06,.028,f*stride+.018,.081,.048,.105,type===3?ivory:'3d3842');
+  sweepLimb([[f*.048,.31-bend,0],[f*.057,.156-bend*.48,f*stride*.48+.026],[f*.06,.033,f*stride]],
+    [.049,.036,.031],[ink,ink],segments);
+  ball(f*.06,.032,f*stride+.018,.045,.034,.071,type===3?ivory:'3d3842',segments);
   let hand=[f*(.158+wave*(.072+.056*sin(clock*14))-clap*(.1+.035*sin(clock*18))),.28-bend+wave*.44+clap*.16,type===4?.22:type===2&&f===1?.14:-f*stride+.19*clap];
-  rod([f*.094,.51-bend,nod*.5],hand,.032,jacket);ball(...hand,.038,.038,.038,skin,5)
+  const shoulder=[f*.092,.488-bend,nod*.5];
+  const elbow=[f*(.135+.07*wave),.38-bend+.072*wave,hand[2]*.33-.022];
+  sweepLimb([shoulder,elbow,hand],[.047,.036,.029],[jacket,jacket],segments);
+  ball(...shoulder,.047,.049,.048,jacket,segments);
+  ball(...hand,.038,.044,.039,skin,segments)
  }
- cone(0,.245-bend,0,.101,.117,.29,jacket,7);
+ sweepLimb([[0,.241-bend,0],[0,.27-bend,0],[0,.417-bend,nod*.28],[0,.49-bend,nod*.5],[0,.537-bend,nod*.65],[0,.545-bend,nod*.7]],
+  [.077,.102,.096,.115,.072,.042],Array(5).fill(jacket),segments+3);
+ ball(0,.537-bend,nod*.75,.048,.054,.05,skin,segments);
  let h=.62-bend-nod*.54;
- ball(0,h,nod,.089,.103,.095,skin,7);
- ball(0,h+.057,nod-.028,.102,.071,.102,type===2?'d5d1b9':'46332d',7);
+ ball(0,h,nod,.089,.103,.095,skin,segments+4);
+ ball(0,h+.057,nod-.028,.102,.071,.102,type===2?'d5d1b9':'46332d',segments+4);
+ for(let f of [-1,1]){
+  ball(f*.085,h,nod,.014,.022,.016,skin,6);
+  rod([0,h-.038,nod+.09],[f*.019,h-.031,nod+.089],.003,'9f5442',5)
+ }
  for(let f of [-1,1])ball(f*.035,h+.009,nod+.085,.009,.012,.009,ink,4);
  if(type===0||type===3){
   ball(0,h+.086,nod,.108,.067,.11,type===3?'dfff45':'ffc130',6);
@@ -1407,7 +1741,7 @@ function person(u,v,a,type,step=0,reaction='',amount=0,far=false){
  }
  if(type===0||type===5){
   let bag=type?'fa9340':'2f729c';
-  box(0,.402-bend,-.119,.18,.205,.094,bag);
+  bevel(0,.402-bend,-.119,.18,.205,.094,bag);
   box(0,.372-bend,-.175,.143,.076,.026,ivory);
   for(let f of [-1,1])rod([f*.076,.524-bend,.067],[f*.049,.31-bend,.098],.014,bag)
  }
@@ -1419,9 +1753,19 @@ function person(u,v,a,type,step=0,reaction='',amount=0,far=false){
  if(type===2)rod([.155,.29,.14],[.155,0,.16],.016,oak);
  if(type===4){
   let tip=reaction==='rock'?.052*amount*sin(clock*8):0;
-  rod([0,.28,.2],[0,.12,.42],.02,ink);box(0,.19+tip,.442,.32,.18,.41,'bc6b58');
-  ball(0,.285+tip,.54,.17,.17,.145,'f3cd8b');
-  for(let f of [-1,1])for(let j of [.31,.57])rod([.13*f,.068,j],[.18*f,.068,j],.065,ink,7)
+  for(let f of [-1,1]){
+   rod([f*.14,.283,.196],[f*.139,.099,.528],.014,ink,8);
+   rod([f*.14,.069,.31],[f*.14,.177,.514],.011,ink,7)
+  }
+  rod([-.16,.283,.196],[.16,.283,.196],.019,'664439',9);
+  bevel(0,.19+tip,.442,.32,.18,.41,'bc6b58',.062);
+  bevel(0,.278+tip,.442,.331,.034,.415,'e7ac85');
+  ball(0,.285+tip,.54,.17,.17,.145,'f3cd8b',14);
+  for(let f of [-1,1])for(let j of [.31,.57]){
+   ball(.155*f,.068,j,.03,.067,.067,ink,12);
+   ball(.18*f,.068,j,.011,.041,.041,'dde1cd',10);
+   ball(.188*f,.068,j,.008,.014,.014,ink,8)
+  }
  }
  if(type===5){
   let tail=reaction==='wag'?amount*sin(clock*20):0;
@@ -1433,7 +1777,7 @@ function person(u,v,a,type,step=0,reaction='',amount=0,far=false){
   }
   rod([.34,.14,.11],[.34+.12*tail,.236,.025],.024,ivory)
  }
- local();
+ smoothTag=0;local();
 }
 // 이름표끼리 겹치면 한 줄씩 옮긴다. 상단 도구와 하단 조작 영역은 비워 둔다.
 function labelSpace(taken,u,v,w,h){
@@ -1465,6 +1809,10 @@ for(let start=8;start<88;start+=5){
  for(let i=0;i<125;i++){
   let x=start+random()*5,z=lake(x)+(i%2?1:-1)*(1.66+random()*.81),y=.05+random()*.16;
   if(!sidewalk(x,z)||landAt(x,z)!==3||grade(x,z)>-.025)continue;
+  for(let j=0;j<5;j++){
+   const a=i+j*2.4,dx=.1*sin(a),dz=.1*cos(a);
+   tri([x+dx-.012,0,z+dz],[x+dx+.012,0,z+dz],[x+1.3*dx,y*.63,z+1.3*dz],j%2?'689d52':'a8c968')
+  }
   for(let s of [-1,1])tri([x-.033,0,z],[x+.033,0,z],[x+s*.055,y,z-.032],pick(['71b267','a1c960','99c64c']));
   // 옆에서도 보이도록 잎을 접고 꽃 아래에 줄기를 잇는다.
   for(let s of [-1,1]){
@@ -1572,19 +1920,98 @@ const adultShape={
 };
 const bodyShape=adult=>adult?adultShape:kittenShape;
 function shadow(x,z,a,b,h=.004){
- if(quality===2&&hypot(x-cam.X,z-cam.Z)>2)return;
+ if(tier>=1&&hypot(x-cam.X,z-cam.Z)>2)return;
  kind=4;
- for(let [scale,opacity,offset] of [[1.92,.29,.054],[1.19,.44,0]]){
-  if(quality&&offset)continue;
-  local(x+offset,h,z+offset*.56,a);
-  for(let [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])
-   vert(u*b.shadowX*scale,0,v*b.shadowZ*scale-.012,[u,v,opacity],1)
-  h+=.0004
+ const [d,n]=lighting(),[sx,,sz]=sunlight(d,n);
+ // 넓은 반그림자 두 겹과 발 밑의 좁은 접촉부
+ for(let [scale,opacity,offset] of [[2.05,.18,.147+.22*d],[1.69,.29,.077+.13*d],[1.14,.56,0]]){
+  if(tier>=1&&offset)continue;
+  local(x-sx*offset,h,z-sz*offset,a);
+  const steps=conform&&!room&&grade(ox,oz)<-.01?3:1;
+  function point(u,v){
+   const a=u*b.shadowX*scale,bz=v*b.shadowZ*scale-.012;
+   const dy=conform&&!room?grade(ox+a*cs+bz*sn,oz+bz*cs-a*sn)-grade(ox,oz):0;
+   vert(a,dy,bz,[u,v,opacity],1)
+  }
+  for(let i=0;i<steps;i++)for(let j=0;j<steps;j++){
+   const u=2*i/steps-1,v=2*j/steps-1,k=2/steps;
+   point(u,v);point(u+k,v);point(u+k,v+k);point(u,v);point(u+k,v+k);point(u,v+k)
+  }
+  h+=steps>1?.0018:.0004
  }
  kind=0;local()
 }
 // 모델의 앞은 +Z. 몸통과 각각의 발을 접어 식빵 자세로 전환한다.
+// 동일한 시각을 다시 그릴 때는 스프링을 진행시키지 않는다.
+const catSpring={time:-1,tail:0,ear:0,vt:0,ve:0};
+function springStep(t,walk,jump,turn,ear){
+ const m=catSpring,delta=t-m.time;
+ const tail=.23*walk+.27*jump-.5*turn,tip=.14*ear+.13*jump+.065*walk;
+ if(delta<0||delta>.25){m.tail=tail;m.ear=tip;m.vt=m.ve=0}
+ else for(let left=delta;left>0;left-=1/90){
+  const dt=min(left,1/90);
+  m.vt+=((tail-m.tail)*96-12*m.vt)*dt;m.tail+=dt*m.vt;
+  m.ve+=((tip-m.ear)*227-18*m.ve)*dt;m.ear+=dt*m.ve
+ }
+ m.time=t;return m
+}
+// 연속된 고리의 법선을 공유해 꼬리와 팔다리의 연결부가 꺾여 보이지 않게 한다.
+function sweepLimb(points,radii,colors,n){
+ let last,X=1,Y=0,Z=0;
+ for(let i=0;i<points.length;i++){
+  const a=points[max(0,i-1)],b=points[min(i+1,points.length-1)],p=points[i];
+  let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=sqrt(dx*dx+dy*dy+dz*dz)||1;
+  dx/=len;dy/=len;dz/=len;
+  if(i===0&&abs(dx)>.81){X=0;Z=1}
+  let dot=X*dx+Y*dy+Z*dz;
+  X-=dx*dot;Y-=dy*dot;Z-=dz*dot;
+  len=sqrt(X*X+Y*Y+Z*Z)||1;X/=len;Y/=len;Z/=len;
+  const ring=[],r=radii[i],taper=(radii[max(0,i-1)]-radii[min(i+1,radii.length-1)])/(hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])||1);
+  const color=rgb(colors[max(0,i-1)]);
+  for(let j=0;j<n;j++){
+   const u=cos(j*tau/n),v=sin(j*tau/n);
+   const x=X*u+(dy*Z-dz*Y)*v,y=Y*u+(dz*X-dx*Z)*v,z=Z*u+(dx*Y-dy*X)*v;
+   ring.push([p[0]+x*r,p[1]+y*r,p[2]+z*r,x+taper*dx,y+taper*dy,z+taper*dz])
+  }
+  if(last)for(let j=0;j<n;j++){
+   const k=(j+1)%n;
+   for(const q of [last[j],ring[j],last[k],last[k],ring[j],ring[k]])
+    normalVertex(q[0],q[1],q[2],color,q[3],q[4],q[5],surfaceTag(color))
+  }
+  last=ring
+ }
+}
+function softEar(side,e,tip,color){
+ const fur=rgb(color),rings=12,steps=8;
+ function point(t,a){
+  const span=.445*pow(1-t,.69),x=mix(side*.626,e,t),h=mix(.364,tip,t);
+  const nx=cos(a),nz=sin(a);
+  return [x+span*nx,h+.088*side*nx*(1-t),mix(-.045,-.062,t)+span*.89*nz,nx,.22+.49*t,nz]
+ }
+ let last;
+ for(let i=0;i<=steps;i++){
+  const row=[];
+  for(let j=0;j<rings;j++)row.push(point(i/steps,tau*j/rings));
+  if(i)for(let j=0;j<rings;j++){
+   const k=(j+1)%rings;
+   for(let v of [last[j],row[j],last[k],last[k],row[j],row[k]])
+    normalVertex(v[0],v[1],v[2],fur,v[3],v[4],v[5],surfaceTag(fur))
+  }
+  last=row
+ }
+ // 분홍색 안쪽은 바깥 귓바퀴와 같은 곡면을 따라간다.
+ for(let i=0;i<=6;i++){
+  const t=.15+.7*i/6,row=[];
+  for(let j=0;j<=6;j++){
+   const a=PI/2+(j-3)*.257*sqrt(1-i/6);
+   const v=point(t,a);row.push([v[0],v[1],v[2]+.012])
+  }
+  if(i)for(let j=0;j<6;j++)quad(last[j],row[j],row[j+1],last[j+1],j===0||j===5?'e68681':'ffb09e',1.15-.021*i);
+  last=row
+ }
+}
 function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
+ smoothTag=8;
  const classic=friend||saved.classic!=null;
  if(!friend&&classic)coat=saved.classic;
  const cal=coat===2,tux=coat===3,tabby=coat===1||coat===0&&classic,pie=coat===4,spots=coat===5;
@@ -1595,10 +2022,12 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  }
  const tilt=friend?0:lean*walk;
  const b=bodyShape(adult),s=.112*b.size,preview=mode==='title';
- const detail=n=>quality===2?max(5,Math.round(n*.76)):n;
+ const close=!friend&&(preview||selfie||mode==='talk');
+ const detail=n=>close?Math.ceil(n*1.35):max(6,Math.round(n*(quality===2||friend?.86:1.09)));
  const tailSide=preview&&adult?1:-1;
  let f=clock+(friend?2:0),step=sin(phase)*walk,blink=f%4.1>3.95||loaf>.91&&sin(f*1.2)>.4;
  local(x,y,z,a,s);
+ const spring=friend?{tail:0,ear:0}:springStep(clock,walk,jump,tilt,ear);
  let run=smooth((walk-.42)/.48);
  let settle=!friend&&landing?sin(PI*clamp((clock-landing.t)/.21)):0;
  let by=mix(b.hip,.68*b.height,loaf)+(.048+.068*run)*abs(step)+.019*sin(3*f)-.111*settle;
@@ -1606,7 +2035,7 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  function body(x,y,z,w,h,d,c,n,roll=0){
   ball(x*b.width+tilt*(.7+y*.5),by+y*b.height,z*b.length,w*b.width,h*b.height,d*b.length,c,detail(n),roll-tilt)
  }
- body(0,0,-.24,.84,.8-.16*loaf,1.07,fur,14);
+ body(0,0,-.24,.84+.009*sin(3*f),.8-.16*loaf+.013*sin(3*f),1.07,fur,16);
  body(0,-.12,.34,.73,.66,.61,white,9);
  if(tabby||cal||pie||spots)for(let i=0;i<3;i++){
   let k=pie?white:cal?(i===1?orange:classic?mark:white):mark;
@@ -1651,14 +2080,16 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
   }
   let p=b.paw,pawY=.21*p+dy+(front>0?.205:.134)*jump;
   let top=by+.09,foot=pawY-.08*p;
-  ball(xx,(top+foot)/2,zz-.45*b.swing*swing,b.leg,(top-foot)/2,b.leg,fur,detail(7));
+  const knee=zz-.45*b.swing*swing;
+  sweepLimb([[xx,top,zz-.84*b.swing*swing],[xx,mix(top,foot,.43),knee-.047*front],[xx,pawY,zz],[xx,foot,zz]],
+   [b.leg*.81,b.leg,b.leg*.73,b.leg*.49],[fur,fur,fur],detail(9));
   ball(xx,pawY,zz+.087*p,.275*p,.21*p,.323*p,classic||tux?white:fur,detail(9));
   for(let toe of [-1,1]){
    let tx=xx+toe*.079*p;
    rod([tx,pawY-.058*p,zz+.381*p],[tx,pawY+.048*p,zz+.401*p],.009*p,'d9ad94',3)
   }
  }
- let t=[0,by,-1.02*b.length],r=b.thickness;
+ const path=[[0,by,-1.02*b.length]],r=b.thickness,radii=[r],stripes=[];
  for(let i=0;i<9;i++){
   let u=(i+1)/9,l=loaf;
   let p=[tailSide*mix(b.tail*u*((adult?1.12:1.76)+.32*sin(f*2.2)+.24*sin(u*5+f*2)),1.09*b.width*sin(u*2.2)+.26*u*sin(f*2),l),
@@ -1666,8 +2097,12 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
    mix(-1.06*b.length-b.tail*(.86*sin(u*2)+u*.25),-1.25*b.length+1.96*b.tail*u*u,l)];
   let c=classic?(i>=7?white:i%3===1?mark:fur):
    tabby||spots?(i%3===1?mark:fur):cal&&i>=7?orange:pie&&i>4&&i<8?white:fur;
-  rod(t,p,r,c,detail(8));ball(...p,r,r,r,c,detail(7));t=p
+  p[0]+=u*u*spring.tail*tailSide;p[1]-=spring.tail*u*u*.72;
+  path.push(p);radii.push(r*(1-.12*u));stripes.push(c)
  }
+ let tip=path[9];
+ sweepLimb(path,radii,stripes,detail(10));
+ ball(...tip,r*.88,r*.88,r*.88,stripes[8],detail(10));
  let Y=by+(adult?.77:1.01)+.1*jump,Z=.73*b.length;
  let nod=sin(f*1.85)*.028+step*.046;
  if(!friend&&mode==='walk'&&!jump&&!pose&&scan&&clock-pulse<.78){
@@ -1680,14 +2115,10 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  local(x+(sn*Z+cs*tilt)*s,y+Y*s,z+(cs*Z-sn*tilt)*s,a+.13*sin(f*1.37)*(1-walk)*(preview?1-eyeZoom:1),s*b.head);
  for(let side of [-1,1]){
   let e=side*(.86+.083*sin(f*3+side)+ear*.12),c=cal?(side<0?(classic?mark:white):orange):fur;
-  let A=[side*.28,.54,.38],B=[side*1.05,.23,.28],C=[e,.5+.81*b.ear+.1*ear,-.045],D=[side*.6,.41,-.48];
-  tri(A,B,C,c);tri(B,C,D,c,.89);tri(A,C,D,c,.87);
-  tri([side*.49,.62,.362],[side*.946,.39,.3],[e*.98,.5+.62*b.ear+.08*ear,.07],'fa9a94');
-  tri([side*.63,.65,.371],[side*.87,.46,.337],[e*.95,.5+.46*b.ear+.06*ear,.171],'ffc1ad');
-  tri([side*.76,.52,.36],[side*.93,.48,.32],[side*.93,.73,.265],white)
+  softEar(side,e+side*spring.ear,.5+.81*b.ear+.1*ear-.12*spring.ear,c)
  }
  if(pose===12)ball(0,-.39,1.01,.23,.23*sin(PI*poseAge/2.5),.06,'752e44',9);
- ball(0,nod,0,1.15,.965,.94,fur,18);
+ ball(0,nod,0,1.15,.965,.94,fur,close?32:quality===2?18:24);
  if(cal)for(let i of [-1,1])ball(i*.57,.36+nod,.19,.55,.565,.611,i<0?(classic?mark:white):orange,detail(12));
  if(pie){
   ball(-.51,nod+.28,.34,.61,.59,.565,white,detail(12),-.27);
@@ -1723,16 +2154,18 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  ball(0,nod-.29,.678,.69,.497,.29,white,detail(12));
  if(tux||cal)ball(0,nod+.032,.852,.22,.475,.103,white,detail(10));
  for(let side of [-1,1]){
-  let X=side*.458,Y=.04+nod,q=b.eye;
+  let X=side*.458,Y=.04+nod,q=b.eye*1.074;
   if(blink&&!(preview&&eyeZoom>0)){
    rod([X-.16*q,Y,.899],[X,Y+.06,.92],.035,'362326');rod([X,Y+.06,.92],[X+.16*q,Y,.899],.035,'362326')
   }else{
    const iris=friend?(tux?'fbcd80':'965831'):side<0?'tint3':'tint4';
    const pupil=friend?1:saved.classicEyes?(preview?1-eyeZoom:1):0;
-   ball(X,Y,.834,.209*q,.247*q,.117,iris,12);
-   ball(X,Y+.019*q,.877,mix(.112,.178,pupil)*q,mix(.167,.213,pupil)*q,.109,'291f26',11);
+   smoothTag=9;
+   ball(X,Y,.825,.222*q,.26*q,.115,'482a24',detail(15));
+   ball(X,Y,.838,.209*q,.247*q,.117,iris,detail(16));
+   ball(X,Y+.019*q,.877,mix(.125,.17,pupil)*q,mix(.174,.21,pupil)*q,.109,'211924',detail(14));
    ball(X-.054*q,Y+.108*q,.975,.061*q,.067*q,.023,'ffffff',detail(8));
-   ball(X+.071*q,Y-.055*q,.982,.023*q,.026*q,.012,'ffefd9',6)
+   ball(X+.071*q,Y-.055*q,.982,.026*q,.029*q,.012,'ffefd9',9);smoothTag=8
   }
   ball(side*.704,Y-.271,.697,.157,.078,.063,'ff9891',detail(9));
   for(let i=0;i<2;i++)ball(side*(.367+.092*i),nod-.304-.06*i,.935-.029*i,.019,.017,.011,'c78168',4);
@@ -1748,7 +2181,7 @@ function cat(x,y,z,a,coat,adult,walk,loaf,jump=0,friend=false){
  ball(0,nod-.213,.978,.093,.064,.052,'9b514c',detail(9));
  ball(-.022,nod-.19,1.024,.029,.014,.008,'ffbfaa',4);
  if(friend){ball(0,-.854,.5,.78,.144,.46,'54b19d');ball(0,-.945,.91,.133,.15,.126,'ffbd35')}
- local()
+ smoothTag=0;local()
 }
 function fish(x,y,z,a,s=1){
  local(x,y,z,a,s);
@@ -2098,8 +2531,8 @@ cone(0,.146,0,.45,.45,.044,'ffd398',16);
 cone(0,.19,0,.392,.392,.004,'986141',16);
 for(let i=0;i<18;i++){
  let a=i*tau/18,u=.348*cos(a),v=.348*sin(a);
- ball(u,.207,v,.075,.069,.065,'509459',5);
- ball(u,.274+.03*sin(4*a),v,.055,.054,.056,['ff8cb1','fff2db','ffcd4d'][i%3],6)
+ smoothTag=1;ball(u,.207,v,.075,.069,.065,'509459',9);
+ ball(u,.274+.03*sin(4*a),v,.055,.054,.056,['ff8cb1','fff2db','ffcd4d'][i%3],9);smoothTag=0
 }
 local();
 const flowerBed=seal();conform=false;
@@ -2570,7 +3003,7 @@ function chooseCat(){
  for(let id of ['dialog','hud','veil','backWalk','talk','end','mini','storyCount','skipIntro','editor','celebration'])show(id,false);
  for(let id of ['brand','title','profiles'])show(id);
  saved=cats[catalog.lastCat-1]||cats.find(Boolean)||normalize();coat=saved.coat;adult=!!saved.adult;
- $('brand').innerHTML=icon('paw')+' 석촌호수의 봄';$('heading').textContent='송파냥 산책';
+ $('brand').innerHTML=icon('paw')+' 석촌호수의 봄';$('heading').textContent='잠실냥 산책';
  $('catSlots').innerHTML='';$('title').scrollTop=0;
  $('deleteTip').hidden=!cats.some(Boolean);
  cats.forEach((r,i)=>{
@@ -2720,8 +3153,10 @@ function updateHud(){
 }
 function settings(){
  const credits=`<section id="credits"><b>정보 / 크레딧</b><br>
- 송파냥 산책 · 석촌호수의 봄<br>
+ 잠실냥 산책 · 석촌호수의 봄<br>
  Map data © OpenStreetMap contributors (ODbL)<br>
+ 건물·도로·보행로 · OSM 형상 및 태그 기반<br>
+ 고양이·수목·조명·표면 질감 · 잠실냥 자체 제작<br>
  Contains information from OpenStreetMap, ODbL 1.0<br>
  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">지도 저작권 안내 · openstreetmap.org/copyright</a><br>
  비공식 프로젝트이며 실제 시설·상호와 관련 없음<br>
@@ -2730,10 +3165,18 @@ function settings(){
  modal('설정','',[
  [saved.mute?'소리 켜기':'소리 끄기',()=>{saved.mute=!saved.mute;unlockAudio();save();sound();settings()}],
  ['구매 복원',()=>{modal('구매 복원','웹 체험판에는 결제 기능과 복원할 구매 내역이 없어요.',[['돌아가기',settings,'primary']])}],
- ['닫기',null,'primary']],'<div class="line" id="catActions"></div><div><b>이동 방식</b><div class="line seg" id="controls" role="group" aria-label="이동 방식"></div></div><div><b>시간대</b><div class="line seg" id="periods"></div></div><p>산책길 바닥을 0.8초간 길게 눌러 보세요. 해본 일에서 행동을 골라요.</p><details><summary>자유 행동과 조작</summary><p>야옹을 길게 누르면 골골송 · 사진에서 셀피 선택</p><p>도감에서 장소를 고르면 그곳으로 걸어가요.</p>'+playNames.map((n,i)=>'<p>'+(knownPlay(i)?n+' · '+(activitySites.find(q=>q.id===i)?.where||'산책 중 어디서나'):'? · '+playInfo[i][2])+'</p>').join('')+'</details>'+credits)
+ ['닫기',null,'primary']],'<div class="line" id="catActions"></div><div><b>이동 방식</b><div class="line seg" id="controls" role="group" aria-label="이동 방식"></div></div><div><b>그래픽 품질</b><div class="line seg" id="graphics" role="group" aria-label="그래픽 품질"></div></div><div><b>시간대</b><div class="line seg" id="periods"></div></div><p>산책길 바닥을 0.8초간 길게 눌러 보세요. 해본 일에서 행동을 골라요.</p><details><summary>자유 행동과 조작</summary><p>야옹을 길게 누르면 골골송 · 사진에서 셀피 선택</p><p>도감에서 장소를 고르면 그곳으로 걸어가요.</p>'+playNames.map((n,i)=>'<p>'+(knownPlay(i)?n+' · '+(activitySites.find(q=>q.id===i)?.where||'산책 중 어디서나'):'? · '+playInfo[i][2])+'</p>').join('')+'</details>'+credits)
  ;button('catActions','털과 눈 색',()=>editCat(0),'soft');
  button('catActions','고양이 바꾸기',()=>{if(save())chooseCat();else modal('저장하지 못했어요','이 창을 나가면 최근 산책 기록이 사라질 수 있어요.',[['돌아가기',settings],['그래도 바꾸기',chooseCat]])},'soft');
  button('catActions','저장하고 종료',()=>{show('dialog',false);goodbye()},'primary');
+ graphicsLabels.forEach((label,i)=>button('graphics',label,()=>{
+  graphics=i;setTier([0,0,3,5][i]);
+  try{localStorage.setItem(graphicsKey,String(i))}catch{}
+  Array.from($('graphics').children).forEach((b,j)=>{
+   b.className=i===j?'sel':'';b.setAttribute('aria-pressed',i===j)
+  });
+  render()
+ },graphics===i?'sel':'').setAttribute('aria-pressed',graphics===i));
  ;['자동',...periods].forEach((label,i)=>button('periods',label,()=>{
    timeFade={from:lighting(),elapsed:0};saved.time=i;save();updateHud();render();settings()
  },saved.time===i?'sel':''))
@@ -3560,12 +4003,16 @@ function travel(dt){
  }
 }
 let cam,drive=0,lean=0;
+function sunlight(d,n){
+ return [-.56+.14*d+.2*n,.81-.55*d-.41*n,-.36-.55*d-.57*n]
+}
 function camera(X,Y,Z,a,p,fov,shift=0,shiftY=0,nearZ=.02,dusk=0,haze=.0048){
  let light=lighting();
  dusk=light[0];gl.uniform1f(U.night,light[1]);
+ gl.uniform3f(U.sunDir,...sunlight(...light));
  const h=1/Math.tan(fov*PI/360),w=h*H/W;
  let F=[sin(a)*cos(p),sin(p),-cos(a)*cos(p)],R=[cos(a),0,sin(a)],T=[-sin(a)*sin(p),cos(p),cos(a)*sin(p)];
- cam={X,Y,Z,R,T,F,w,h,shift,shiftY,fov};
+ cam={X,Y,Z,R,T,F,w,h,shift,shiftY,fov,nearZ,haze};
  gl.uniform3f(U.eye,X,Y,Z);gl.uniform3fv(U.front,F);gl.uniform3fv(U.right,R);gl.uniform3fv(U.up,T);
  gl.uniform4f(U.proj,w,h,shift,shiftY);gl.uniform1f(U.nearZ,nearZ);gl.uniform1f(U.time,clock);gl.uniform1f(U.dusk,dusk);gl.uniform1f(U.haze,haze)
 }
@@ -3740,6 +4187,29 @@ function festival(){
    tri([x-w*.63*sin(a),y+w*.63*cos(a),z],[x+w*.63*sin(a),y-w*.63*cos(a),z],
        [x-dx*.28,y-dy*.28+4*age*age,z],color)
   }
+ }
+ kind=0
+}
+// 가까운 수관과 가로등의 넓은 그림자는 산책로 높이를 따른다.
+function streetLightFX(){
+ if(mode==='rise'||mode==='end')return;
+ const [d,n]=lighting(),[sx,,sz]=sunlight(d,n),{X,Z,R,T}=cam;
+ local();kind=4;
+ const corners=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+ if(tier===0)for(const tree of grove){
+  const {u,v}=tree;
+  if((u-X)**2+(v-Z)**2>100)continue;
+  const offset=1.04+1.38*d,rad=tree.params[2]*1.83;
+  for(const [i,j] of corners){
+   const a=u+i*rad-sx*offset,b=v+j*rad-sz*offset;
+   vert(a,grade(a,b)+.007,b,[i,j,.25],1)
+  }
+ }
+ if(n>.001&&tier<2)for(const p of outdoorLights){
+  if((p.u-X)**2+(p.v-Z)**2>144)continue;
+  let a=p.u,b=p.v,y=grade(a,b)+1.096;
+  if(p.arm!==undefined){y+=1;a+=.71*cos(p.arm);b-=.71*sin(p.arm)}
+  for(const [i,j] of corners)vert(a+.47*(i*R[0]+j*T[0]),y+.47*j*T[1],b+.47*(i*R[2]+j*T[2]),[i,j,-.52],1)
  }
  kind=0
 }
@@ -4003,7 +4473,7 @@ function render(){
   mode='title';room=null;clock+=spinTime;renderWorld()
  }finally{({room,mode,clock,cam}=state)}
 }
-const viewPlanes=new Float32Array(16),waterBounds=[];
+const viewPlanes=new Float32Array(16);
 function setPlanes(){
  let {X,Y,Z,R,T,F,w,h,shift,shiftY}=cam;
  for(let i=0;i<4;i++){
@@ -4020,48 +4490,46 @@ function inView(bounds){
  return true
 }
 // 카메라가 샛길 바닥만 볼 때 호수 원경을 다시 그리지 않는다.
-for(let u=-8;u<212;u+=4)for(let v=-40;v<132;v+=4){
- let wet=false;
- for(let i=0;i<=16&&!wet;i++)for(let j=0;j<=16;j++)if(landAt(u+i/4,v+j/4)===7){wet=true;break}
- if(wet)waterBounds.push([u-.5,waterY-.02,v-.5,u+4.5,waterY+.02,v+4.5])
-}
 function renderWorld(){
  view();if(room){drawRoom();develop();return}
  const high=cam.Y>12,lakeside=grade(x,z)<-.01||celebration?.count>=10||mode==='title'||atLake()||mode==='intro'&&high;
  setPlanes();
  const waterVisible=high||waterBounds.some(inView);
- if(reflectionBuffer&&waterVisible&&lakeside&&(clock-reflectedAt>(quality===2?1/9:quality?1/16:1/28)||photo)){
+ if(reflectionBuffer&&waterVisible&&lakeside&&(clock-reflectedAt>(tier>=4?1/9:tier>=2?1/14:1/23)||photo)){
   reflectedAt=clock;
   gl.bindFramebuffer(gl.FRAMEBUFFER,reflectionBuffer);gl.viewport(0,0,384,192);
-  gl.uniform1i(U.reflection,0);
-  gl.uniform1f(U.mirror,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  for(let mesh of landmarkMeshes)draw(mesh);
-  draw(skyline);draw(skyMesh);
-  gl.uniform1f(U.mirror,0);gl.uniform1i(U.reflection,4);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  useVista(1);
+  for(let mesh of landmarkMeshes)draw(mesh===landmarkMeshes[0]?towerLOD:mesh,0,vistaAtt);
+  draw(skyline,0,vistaAtt);drawSky(1);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,$('scene').width,$('scene').height)
  }
  gl.uniform2f(U.viewport,$('scene').width,$('scene').height);
  gl.clearColor(.65,.84,.93,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  let door=metroDoors.reduce((best,d)=>range(d)<range(best)?d:best);
- gl.uniform4f(U.stairCut,door.u,door.v,cos(door.a)/door.s,-sin(door.a)/door.s);
+ let a=null,b=null;
  gl.uniform4f(U.subject,x,y+grade(x,z)+.15,z,mode==='walk'&&!celebration?1:0);
  if(!high){
-  let a=null,b=null,lo=100,hi=100;
+  let lo=100,hi=100;
   if(lighting()[1]>.001)for(let p of outdoorLights){
    let d=(p.u-cam.X)**2+(p.v-cam.Z)**2;
    if(d<lo){b=a;hi=lo;a=p;lo=d}else if(d<hi){b=p;hi=d}
   }
-  gl.uniform4f(U.lamps,a?.u??999,a?.v??999,b?.u??999,b?.v??999)
  }
- draw(floorMesh);
- if(high||mode==='title'||hypot(x-70,z-30)<205)for(let mesh of landmarkMeshes)if(inView(mesh.bounds))draw(mesh);
- if(high)draw(skyline);else drawDistrict();
+ drawGround(door,a,b);
+ if(high||mode==='title'||hypot(x-70,z-30)<205){
+  useVista();
+  for(let mesh of landmarkMeshes)if(inView(mesh.bounds))draw(tier===5&&mesh===landmarkMeshes[0]?towerLOD:mesh,0,vistaAtt);
+  if(high)draw(skyline,0,vistaAtt);
+  gl.useProgram(prog)
+ }
+ if(!high)drawDistrict();
  if(!high&&range(bed)<22)draw(flowerBed);
  if(lakeside&&inView(props.bounds))draw(props);
  if(lakeside&&!high){
   for(let [start,m] of gardens)if(abs(start+2.5-(mode==='title'?62:x))<9-2*quality&&inView(m.bounds))draw(m)
  }
- draw(skyMesh);
+ drawSky();
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  gl.uniform4f(U.subject,0,0,0,0);
  if(!high&&mode==='walk'&&atLake()){
@@ -4070,7 +4538,11 @@ function renderWorld(){
   }
   if(used)draw(seal(dyn))
  }
- if(waterVisible)draw(lakeMesh);
+ if(waterVisible){useVista();draw(lakeMesh,0,vistaAtt);gl.useProgram(prog)}
+ if(!high){
+  streetLightFX();
+  if(used){gl.depthMask(false);draw(seal(dyn));gl.depthMask(true)}
+ }
  actorsOnGround=conform=true;actors();actorsOnGround=conform=false;gl.disable(gl.BLEND);develop();effects()
 }
 function endControls(){
@@ -4928,11 +5400,11 @@ function curbPoint(u,v,a,side,lo,hi){
 }
 function streetLamp(x,z,a){
  local(x,0,z,a);
- cone(0,0,0,.049,.024,2.05,'515f65',6);
- cone(0,0,0,.063,.05,.2,'34414a',6);
- rod([0,1.87,0],[.32,2.15,0],.022,'64767b',5);
- rod([.32,2.15,0],[.71,2.15,0],.022,'64767b',5);
- box(.71,2.13,0,.33,.063,.145,'475860');
+ cone(0,0,0,.049,.024,2.05,'515f65',nearProps?12:6);
+ cone(0,0,0,.063,.05,.2,'34414a',nearProps?12:6);
+ rod([0,1.87,0],[.32,2.15,0],.022,'64767b',nearProps?9:5);
+ rod([.32,2.15,0],[.71,2.15,0],.022,'64767b',nearProps?9:5);
+ propBox(.71,2.13,0,.33,.063,.145,'475860');
  kind=8;box(.71,2.095,0,.269,.023,.119,'ffedc4');kind=0
 }
 for(let [width,lanes,one,bus,g] of avenues){
@@ -4954,7 +5426,7 @@ for(let [width,lanes,one,bus,g] of avenues){
     if(!site)continue;
     let [X,Z]=site;
     if(roadLights.some(q=>(q.u-X)**2+(q.v-Z)**2<30))continue;
-    roadLights.push({u:X,v:Z});include(X,Z,()=>streetLamp(X,Z,a+(side>0?PI:0)))
+    roadLights.push({u:X,v:Z,arm:a+(side>0?PI:0)});include(X,Z,()=>streetLamp(X,Z,a+(side>0?PI:0)))
    }
   }
   for(let part=0;part<L;part+=8){
@@ -5008,16 +5480,23 @@ for(let g of [...busPlatforms,[6800,-2050,6900,-1900,7000,-1750]]){
  const [X,Z]=site;
  include(X,Z,()=>{
   local(X,0,Z,a+PI/2);
-  box(0,.474,0,.072,.95,.066,'314b56');
-  box(0,.53,0,.27,.486,.086,'e5ebe6');
-  for(let j=0;j<5;j++)box(0,.69-j*.068,0,.22,.026,.092,j%2?'456a82':'629b78');
-  box(0,.982,.18,1.66,.057,.63,'466577');
+  propBox(0,.474,0,.072,.95,.066,'314b56');
+  propBox(0,.53,0,.27,.486,.086,'e5ebe6');
+  for(let j=0;j<5;j++)propBox(0,.69-j*.068,0,.22,.026,.092,j%2?'456a82':'629b78');
+  propBox(0,.982,.18,1.66,.057,.63,'466577');
   for(let f of [-1,1]){
    rod([0,.782,0],[f*.65,.95,.19],.021,'68797c');
-   box(f*.655,1.024,.18,.034,.036,.61,'bbc9c9')
+   propBox(f*.655,1.024,.18,.034,.036,.61,'bbc9c9')
   }
   kind=8;box(0,.947,.34,1.31,.021,.048,'fff3cf');kind=0;
-  box(0,1.11,.18,1.38,.224,.628,'314b56');
+  propBox(0,1.11,.18,1.38,.224,.628,'314b56');
+  if(nearProps){
+   // 지주에 매단 소형 수거함
+   cone(.121,.074,0,.067,.081,.218,'527674',14);
+   cone(.121,.285,0,.086,.086,.023,'314847',14);
+   cone(.121,.306,0,.071,.07,.004,'203333',14);
+   bevel(.121,.197,.078,.079,.046,.005,'e2d7b8')
+  }
   for(let f of [-1,1]){
    local(X,0,Z,a+f*PI/2);streetSign(shopSignStart+shopBands.length,1.11,f>0?.501:.141,1.15)
   }
@@ -5028,7 +5507,7 @@ function drawDistrict(){
  if(celebration){u=55;v=110}
  function trim(tile,d){
   if(d>46&&tile.trim){gl.deleteBuffer(tile.trim.buf);tile.trim=null}
-  if(d>35-5*quality||!tile.mesh||!inView(tile.mesh.bounds))return;
+  if(d>(tier>=5?22:35)||!tile.mesh||!inView(tile.mesh.bounds))return;
   if(!tile.trim){
    if(tile.detail)tile.detail();else for(let finish of tile.details){local();kind=0;finish()}
    local();kind=0;
@@ -5039,7 +5518,7 @@ function drawDistrict(){
  for(let block of largeBlocks){
   const d=hypot(block.u-u,block.v-v)-block.r;
   if(d>83&&block.mesh){gl.deleteBuffer(block.mesh.buf);block.mesh=null}
-  if(d>62-4*quality){trim(block,d);continue}
+  if(d>(tier>=5?51:62)){trim(block,d);continue}
   if(!block.mesh){block.build();block.mesh=boundedMesh()}
   if(inView(block.mesh.bounds))draw(block.mesh);
   trim(block,d)
@@ -5048,11 +5527,15 @@ function drawDistrict(){
   gl.deleteBuffer(tile.mesh.buf);tile.mesh=null;trim(tile,84);loadedTiles.delete(tile)
  }
  for(let tile of tiles.values()){
-  if(hypot(tile.u-u,tile.v-v)>62-4*quality)continue;
+  if(hypot(tile.u-u,tile.v-v)>(tier>=5?51:62))continue;
+  // 24m 타일의 경계에서 반복 생성되지 않게 앞뒤 거리에 여유를 둔다.
+  const fine=hypot(tile.u-u,tile.v-v)<(tile.fine?28:22);
+  if(tile.mesh&&tile.fine!==fine){gl.deleteBuffer(tile.mesh.buf);tile.mesh=null}
   if(!tile.mesh){
+   tile.fine=nearProps=fine;
    const before=seed;seed=432;
    conform=true;for(let build of tile.items){local();kind=0;build()}conform=false;
-   local();kind=0;seed=before;tile.mesh=boundedMesh();loadedTiles.add(tile)
+   local();kind=0;seed=before;nearProps=false;tile.mesh=boundedMesh();loadedTiles.add(tile)
   }
   if(inView(tile.mesh.bounds))draw(tile.mesh);
   if(tile.details.length)trim(tile,hypot(tile.u-u,tile.v-v))
@@ -5096,7 +5579,7 @@ function building(poly,h,info,n,detail=false){
  const offset=-256*max(1,Math.round(256*levels/h))-1-64*band;
  // 한 건물의 수평선은 지형 기울기와 무관하게 유지한다.
  const before=conform;conform=false;local();
- let facing=1,front=-1,back=-1;
+ let facing=poly.reduce((sum,[x,z],i)=>{let [a,b]=poly[(i+1)%poly.length];return sum+x*b-z*a},0)>0?-1:1,front=-1,back=-1;
  if(detail){
   // 가장 넓은 내접원이 있는 지붕 삼각형 안에 설비를 넣어 오목한 건물도 넘치지 않게 한다.
   if(style===6){conform=before;return}
@@ -5124,15 +5607,17 @@ function building(poly,h,info,n,detail=false){
    const f=sides[0];front=f.i;
    if(residential)back=sides.find(s=>s.dx*f.dx+s.dz*f.dz<-.8*f.len*s.len)?.i??-1
   }
-  facing=poly.reduce((sum,[x,z],i)=>{let [a,b]=poly[(i+1)%poly.length];return sum+x*b-z*a},0)>0?-1:1;
+
   local()
  }else rooftop(poly,h,roof,round,style===6?'87989d':residential?'d1cfc2':glass?'829eaa':'a1b2a8');
  for(let i=0;i<poly.length;i++){
   const [u,v]=poly[i],[a,b]=poly[(i+1)%poly.length],L=hypot(a-u,b-v);
   if(L<.001)continue;
   const bays=clamp(Math.round(L*(residential?.93:glass?1.36:shop?1.16:.88)+variant*.2),1,61);
-  const shade=.85+.13*(u-a)/L+.045*(v-b)/L;
-  function wall(x,z,y,m){kind=m;vert(x,y,z,color,shade*(.9+.1*y/h))}
+  const az=1+Math.round((atan2(facing*(a-u),facing*(v-b))+tau)*256/tau)%256;
+  function wall(x,z,y,m){
+   kind=m;vert(x,y,z,color,.88+.06*y/h);data[used-4]+=2*az
+  }
   if(!detail&&style===6){
    quad([u,h-.045,v],[a,h-.045,b],[a,h,b],[u,h,v],'818d95');
    continue
@@ -5357,7 +5842,7 @@ if(useTrees)for(let i=0;i<8;i++){
 }
 function drawTrees(u,v){
  if(!useTrees)return;
- const far=60-quality*6,near=15-quality*4;
+ const far=tier>=5?42:tier>=4?50:60,near=tier>=4?8:15;
  for(const t of grove){
   let d=(t.u-u)**2+(t.v-v)**2;
   if(d>far*far||!inView(t.bounds))continue;
@@ -5426,16 +5911,16 @@ for(let [u,v] of [...unpack(city.shore),...metroDoors.map(d=>[d.u+1.4*cos(d.a),d
 }
 function parkLamp(u,v){
  local(u,0,v);
- cone(0,0,0,.045,.024,1.02,'38514f',7);
- cone(0,0,0,.061,.044,.157,'2b4243',7);
- cone(0,.973,0,.036,.084,.052,'364743',8);
- kind=8;cone(0,1.025,0,.064,.102,.141,'ffdda1',8);kind=0;
+ cone(0,0,0,.045,.024,1.02,'38514f',nearProps?14:7);
+ cone(0,0,0,.061,.044,.157,'2b4243',nearProps?14:7);
+ cone(0,.973,0,.036,.084,.052,'364743',nearProps?14:8);
+ kind=8;cone(0,1.025,0,.064,.102,.141,'ffdda1',nearProps?14:8);kind=0;
  for(let i=0;i<4;i++){
   const a=i*PI/2;
   rod([.067*sin(a),1.02,.067*cos(a)],[.103*sin(a),1.17,.103*cos(a)],.007,'344b48',4)
  }
- cone(0,1.163,0,.148,.142,.022,'485f56',8);
- cone(0,1.185,0,.142,.029,.078,'32443f',8);
+ cone(0,1.163,0,.148,.142,.022,'485f56',nearProps?14:8);
+ cone(0,1.185,0,.142,.029,.078,'32443f',nearProps?14:8);
  cone(0,1.263,0,.024,.011,.035,'9b855e',6)
 }
 const railSeats=[],railLights=[];
@@ -5449,8 +5934,8 @@ for(let site of railSites){
   railSeats.push(site);
   include(u,v,()=>{
    local(u,0,v,A);
-   for(let f of [-1,1])box(-.013,.11,f*.29,.112,.19,.033,'475951');
-   for(let j=0;j<3;j++)box(-.067+j*.047,.204,0,.041,.027,.81,j===1?'bf8552':'d29961')
+   for(let f of [-1,1])propBox(-.013,.11,f*.29,.112,.19,.033,'475951');
+   for(let j=0;j<3;j++)propBox(-.067+j*.047,.204,0,.041,.027,.81,j===1?'bf8552':'d29961')
   })
  }
 }
@@ -5465,7 +5950,7 @@ for(let g of gaps){
     let q=.325+.172*i;
     if(!stone)box(q*f,.201,.069,.145,.38,.033,flower?'ca8660':'b88860');
     else for(let j=0;j<3;j++)box(f*(q+.036*(j%2)),.075+j*.132,.069,.161,.12,.024,j%2?'bc9880':'aa806b');
-    ball(f*q,.431,-.052,.147,.114+.036*sin(i),.14,i%2?'78a755':'91bd64',7);
+    smoothTag=1;ball(f*q,.431,-.052,.147,.114+.036*sin(i),.14,i%2?'78a755':'91bd64',nearProps?10:7);smoothTag=0;
     if(flower||i%3===1)ball(f*q,.519,.02,.049,.047,.049,flower?'ffabc6':'ffe6aa',6)
    }
    box(f*1.25,.243,0,.129,.486,.19,'6a5447');
@@ -5474,7 +5959,15 @@ for(let g of gaps){
    box(.76*f,.43,0,1.09,.051,.16,'efc588');
    // 내려다볼 때 시야를 가리지 않는 낮은 측판과 관목은 망점 제거 대상에서 제외한다.
    kind=.25;box(.28*f,.09,-.64,.075,.18,1.22,'b38d73');
-   for(let j=0;j<6;j++)ball(f*.41,.22,-j*.2,.16,.13,.15,j%2?'75ad65':'92c05c',5);kind=0
+   smoothTag=10;
+   for(let j=0;j<6;j++){
+    ball(f*.41,.22,-j*.2,.16,.13,.15,j%2?'75ad65':'92c05c',nearProps?10:5);
+    if(nearProps)for(let i=0;i<3;i++){
+     let a=j+i*2.09;
+     ball(f*.41+.099*sin(a),.277+.031*sin(a*2),-j*.2+.087*cos(a),.076,.068,.078,i?'82b459':'a5cb6d',6)
+    }
+   }
+   smoothTag=0;kind=0
   }
   box(0,.341,0,.49,.158,.13,'a47e60');box(0,.43,0,.43,.051,.16,'efc588');
   kind=8;ball(0,.35,.076,.035,.034,.016,'ffe75d',6);kind=0
@@ -5513,9 +6006,9 @@ for(let [u,v,a,b] of [[-639,-335,383,-335],[383,-335,383,327],[383,327,-639,327]
 }
 function walkLight(u,v,a){
  local(u,0,v,a);
- box(.59,.082,0,.061,.164,.061,'667379');
- for(let y of [.75,.91])box(.59,y,.06,.2,.018,.101,'25303a');
- box(.59,.35,0,.036,.7,.036,'344450');box(.59,.75,0,.215,.34,.072,'22303a');
+ propBox(.59,.082,0,.061,.164,.061,'667379');
+ for(let y of [.75,.91])propBox(.59,y,.06,.2,.018,.101,'25303a');
+ propBox(.59,.35,0,.036,.7,.036,'344450');propBox(.59,.75,0,.215,.34,.072,'22303a');
  for(let [h,k,c] of [[.82,18,'ff4538'],[.67,19,'43ff91']]){
   kind=k;
   ball(.59,h+.045,.041,.016,.016,.013,c,5);
@@ -5553,7 +6046,7 @@ for(let [u,v] of unpack(city.lights)){
  box(a,.79,b,.054,1.58,.054,'506470');
  rod([a,1.58,b],[u,1.58,v],.026,'506470');
  local(u,0,v,atan2(a-u,b-v)+PI/2);
- box(0,1.5,0,.65,.245,.145,'28353d');
+ propBox(0,1.5,0,.65,.245,.145,'28353d');
  for(let i=-1;i<=1;i++)box(i*.19,1.595,.087,.165,.019,.103,'344249');
  for(let i=0;i<3;i++){kind=10+i;ball((i-1)*.19,1.5,0,.076,.076,.099,['ff4838','ffab2b','29ef93'][i],6)}
 });}
@@ -6834,11 +7327,35 @@ function resize(){
 }
 function fitCanvas(){
  dpr=min(devicePixelRatio||1,1.75,1340/W)*resScale;
- for(let id of ['scene','fx']){$(id).width=Math.round(W*dpr);$(id).height=Math.round(H*dpr)}
- gl.viewport(0,0,$('scene').width,$('scene').height);fx.setTransform(dpr,0,0,dpr,0,0)
+ // 안내와 별빛은 3D 버퍼를 줄여도 선명하게 유지한다.
+ const overlay=min(devicePixelRatio||1,1.75,1340/W);
+ $('scene').width=Math.round(W*dpr);$('scene').height=Math.round(H*dpr);
+ $('fx').width=Math.round(W*overlay);$('fx').height=Math.round(H*overlay);
+ gl.viewport(0,0,$('scene').width,$('scene').height);fx.setTransform(overlay,0,0,overlay,0,0)
 }
 // 느린 기기에서는 화면 해상도와 그림자·수목·반사 빈도를 줄이고 이동 시간은 그대로 유지한다.
-let last=0,sampleTime=0,samples=0,resScale=1;
+const graphicsKey='songpa-graphics-v1',graphicsLabels=['자동','높음','보통','낮음'];
+let last=0,sampleTime=0,samples=0,fastSeconds=0,graphics=0,tier=0,resScale=1;
+try{const value=Number(localStorage.getItem(graphicsKey));if([1,2,3].includes(value))graphics=value}catch{}
+function setTier(level){
+ tier=level;
+ quality=tier>=5?2:tier>=4?1:0;
+ gl.uniform1f(U.finishFX,tier<2?1:0);
+ let scale=[1,1,1,.80,.80,.62][tier];
+ if(resScale!==scale){resScale=scale;if(W&&H)fitCanvas()}
+ sampleTime=samples=fastSeconds=0
+}
+setTier([0,0,3,5][graphics]);
+function assessFrame(dt){
+ if(graphics||dt>=1||dt<=0)return;
+ sampleTime+=dt;samples++;
+ if(sampleTime<1.5)return;
+ const mean=sampleTime/samples;
+ fastSeconds=mean<.023?fastSeconds+sampleTime:0;
+ if(mean>.033&&tier<5)setTier(tier+1);
+ else if(fastSeconds>=8&&tier>0)setTier(tier-1);
+ sampleTime=samples=0
+}
 function tick(dt){
  if(jumpQueued&&mode==='walk'&&!leap&&!hop&&!insideJump&&!fall&&!celebration)$('jump').onclick();
  if(celebration){
@@ -6883,12 +7400,7 @@ function loop(t){
   last=t;return
  }
  let dt=(t-last)/1000;if(dt<.014)return;last=t;
- if(dt<1){sampleTime+=dt;samples++}
- if(samples>=60||sampleTime>=2.2){
-  if(sampleTime>1.96&&resScale>.62){resScale=max(.62,resScale*.78);fitCanvas()}
-  else if(sampleTime<1.34&&resScale<1){resScale=min(1,resScale*1.07);fitCanvas()}
-  quality=resScale<.73?2:resScale<.94?1:0;sampleTime=samples=0
- }
+ assessFrame(dt);
  tick(min(dt,.25));render()
 }
 // 외벽 세 종류와 동 번호, 역 간판을 한 장에 그려 밉맵을 공유한다.
@@ -6933,6 +7445,19 @@ function facade(){
  g.fillStyle='#fff9e3';g.font='bold 52px sans-serif';g.fillText('② 잠실역 ⑧',896,978,238);
  return canvas
 }
+// 높이·두 축 경사·굵은 입자를 한 장에 담아 구름, 잔물결, 보도와 외벽에서 공유한다.
+function surfaceTexture(){
+ const values=Uint8Array.from({length:128*128},()=>Math.floor(random()*256));
+ const tex=new Uint8Array(values.length*4);
+ const at=(x,y)=>values[(x&127)+128*(y&127)];
+ for(let y=0,i=0;y<128;y++)for(let x=0;x<128;x++){
+  tex[i++]=at(x,y);
+  tex[i++]=128+.495*(at(x+1,y)-at(x-1,y));
+  tex[i++]=128+.495*(at(x,y+1)-at(x,y-1));
+  tex[i++]=(at(x,y)+at(x+1,y)+at(x,y+1)+at(x+1,y+1))*.25
+ }
+ return tex
+}
 let undergroundSheet;
 function bindImage(unit,name,source,tile=false){
  gl.activeTexture(gl.TEXTURE0+unit);
@@ -6940,7 +7465,7 @@ function bindImage(unit,name,source,tile=false){
  gl.uniform1i(gl.getUniformLocation(prog,name),unit);
  if(unit===0){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,source.w,source.h,0,gl.RGBA,gl.UNSIGNED_BYTE,source.bytes)
- }else if(source instanceof Uint8Array)gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,128,128,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,source);
+ }else if(source instanceof Uint8Array)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
  for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,tile?gl.REPEAT:gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,tile?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
@@ -7023,7 +7548,7 @@ function prepare(){
  tintWalk(src,small?2:1);
  bindImage(0,'atlas',src);bindImage(1,'region',wideMap);
  bindImage(2,'walls',facade(),true);
- bindImage(3,'grain',Uint8Array.from({length:128*128},()=>Math.floor(random()*256)),true);
+ bindImage(3,'grain',surfaceTexture(),true);
  initReflection();gl.uniform1f(U.reflectReady,reflectionBuffer?1:0);
  resize();window.addEventListener('resize',()=>{resize();$('leaves')?.onscroll?.();if(photo||!$('dialog').hidden)render()});
  progress(5,'산책 준비 완료');render();
