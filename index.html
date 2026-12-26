@@ -6,9 +6,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
-    <meta name="theme-color" content="#f7e9ce" />
-    <title>잠실냥 · 사월의 아침</title>
-    <meta name="claude:search" content="봄 아침 벚꽃 광장에서 고양이와 걷고 풍경을 바라보는 3D 산책 장면. 왼쪽 패드로 걷고 화면을 밀어 둘러본다. 털빛과 무늬를 고를 수 있다. 그림처럼 부드러운 사실풍의 시험판 게임." />
+    <meta name="theme-color" content="#faf6ec" />
+    <title>잠실냥 · 벚꽃이 지기 전에</title>
+    <meta name="claude:search" content="벚꽃이 지기 전날, 고양이가 되어 잠실 광장과 석촌호수와 5단지를 걸으며 친구 넷을 찾아가 오늘 밤 모이자고 하는 3D 이야기 게임. 걷고 뛰어오르고 냄새를 따라가고 귀를 기울인다. 봄 조각 열두 장을 엽서로 모은다. 실패도 시간 제한도 없다. 30분 안팎. 비공식 시험판." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,60 +16,12 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
-    <script type="module" crossorigin src="./assets/index-C8ifqReg.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Chr_EieD.css">
+    <script type="module" crossorigin src="./assets/index-qlgQZ5Wn.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-FuZgwnUB.css">
   </head>
   <body>
-    <canvas aria-label="잠실 광장. 드래그로 둘러보고 두 손가락으로 확대합니다."></canvas>
-    <div id="intro" aria-hidden="true"><i>❀</i> 송파월드타워 앞 <small>4월 초 · 아침 8시</small></div>
-    <div id="ui">
-      <button id="settings" aria-label="설정">
-        <svg viewBox="0 0 24 24">
-          <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
-          <circle cx="9.5" cy="7" r="2.5" />
-          <circle cx="14.5" cy="17" r="2.5" />
-        </svg>
-      </button>
-      <button id="pad" aria-label="살짝 밀면 걷기, 끝까지 밀면 달리기">
-        <svg viewBox="0 0 72 72"><path d="m31 11 5-4 5 4M11 31l-4 5 4 5m20 20 5 4 5-4m20-30 4 5-4 5" /></svg>
-        <span
-          ><svg viewBox="0 0 32 32">
-            <ellipse cx="7" cy="14" rx="2.6" ry="3.6" />
-            <ellipse cx="13" cy="8" rx="2.7" ry="3.7" />
-            <ellipse cx="20" cy="8" rx="2.7" ry="3.7" />
-            <ellipse cx="26" cy="14" rx="2.6" ry="3.6" />
-            <path d="M7 23Q16 6 25 23Q27 30 16 26Q5 30 7 23" /></svg
-        ></span>
-      </button>
-      <button id="watch">
-        <svg viewBox="0 0 24 24">
-          <path d="M2 12Q12 -1 22 12Q12 25 2 12Z" />
-          <circle cx="12" cy="12" r="3" /></svg
-        >바라보기
-      </button>
-      <p id="help">살짝 밀면 걷기, 끝까지 밀면 달리기</p>
-    </div>
-    <dialog aria-labelledby="label">
-      <header>
-        <h1 id="label">나의 고양이</h1>
-        <button id="close" aria-label="닫기">×</button>
-      </header>
-      <div class="row">
-        <span>털빛</span>
-        <div id="coat"></div>
-      </div>
-      <div class="row">
-        <span>무늬</span>
-        <div id="pattern"></div>
-      </div>
-      <div class="row">
-        <span>모습</span>
-        <div><button id="odd">오드아이</button><button id="baby">아기</button></div>
-      </div>
-      <p>풍경을 밀어 회전 · 두 손가락으로 확대<br />창 바깥을 누르면 닫혀요.</p>
-      <p id="build">v0.16.3 시험판 · <span id="fps">속도 재는 중</span></p>
-      <footer>비공식 프로젝트 · 실제 시설과 무관 · Map data © OpenStreetMap contributors (ODbL)</footer>
-    </dialog>
-    <p id="loading" role="status">봄 아침을 여는 중…</p>
+    <canvas aria-label="고양이가 있는 봄 풍경. 빈 곳을 밀어 둘러보고, 땅을 누르면 그곳으로 걸어갑니다."></canvas>
+    <div id="ui"></div>
+    <p id="loading" role="status">봄 아침을 여는 중</p>
   </body>
 </html>
