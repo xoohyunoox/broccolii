@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#faf6ec" />
+    <meta name="robots" content="noindex" />
+    <script>
+      // The trial keeps its own save beside the public game's. It starts from a copy, once.
+      (function () {
+        try {
+          var L = localStorage, S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, p = 'trial-018.'
+          if (!g.call(L, p + 'copied')) {
+            for (var i = 0, all = []; i < L.length; i++) all.push(L.key(i))
+            all.forEach(function (k) { if (k.indexOf('jamsil-') === 0) s.call(L, p + k, g.call(L, k)) })
+            s.call(L, p + 'copied', '1')
+          }
+          var name = function (k) { return String(k).indexOf('jamsil-') === 0 ? p + k : k }
+          S.getItem = function (k) { return g.call(this, name(k)) }
+          S.setItem = function (k, v) { return s.call(this, name(k), v) }
+          S.removeItem = function (k) { return r.call(this, name(k)) }
+        } catch (e) {}
+      })()
+    </script>
+    <title>잠실냥 · 잘 갔다 와</title>
+    <meta name="claude:search" content="벚꽃이 지기 전날, 고양이가 되어 잠실 광장과 석촌호수와 5단지를 걸으며 친구 넷을 찾아가 오늘 밤 모이자고 하는 3D 이야기 게임. 걷고 뛰어오르고 냄새를 따라가고 귀를 기울인다. 봄 조각 열두 장을 엽서로 모은다. 실패도 시간 제한도 없다. 30분 안팎. 비공식 시험판." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="잠실냥 시험" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="icon" href="./icon-192.png" />
+    <script type="module" crossorigin src="./assets/index-CNnnUYFm.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CR3fp1zV.css">
+  </head>
+  <body>
+    <canvas aria-label="고양이가 있는 봄 풍경. 빈 곳을 밀어 둘러보고, 땅을 누르면 그곳으로 걸어갑니다."></canvas>
+    <div id="ui"></div>
+    <p id="loading" role="status">봄 아침을 여는 중</p>
+  </body>
+</html>
